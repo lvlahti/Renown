@@ -1,83 +1,69 @@
-<div align="center">
+# Renown
 
-<img src=".github/images/logo.png" width="128" alt="Throne logo">
+**Renown** is a full-featured, open-source, native Android VPN and proxy client inspired directly by **Throne Desktop** (`throneproj/Throne`) and engineered on the native Android & `ThroneCore` (`sing-box` + `Xray-core`) foundation of **Throne for Android** (`throneproj/ThroneForAndroid`).
 
-# Throne for Android
+> **Independent Derivative Notice:** Renown (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Renown](https://github.com/lvlahti/Renown). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-**Android proxy client, powered by [sing-box](https://github.com/SagerNet/sing-box)**
+---
 
-[![Release](https://img.shields.io/github/v/release/throneproj/ThroneForAndroid?style=flat-square&label=release&color=2F80ED)](https://github.com/throneproj/ThroneForAndroid/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/throneproj/ThroneForAndroid/total?style=flat-square&logo=github&label=downloads)](https://github.com/throneproj/ThroneForAndroid/releases)
-[![Stars](https://img.shields.io/github/stars/throneproj/ThroneForAndroid?style=flat-square&logo=github&label=stars)](https://github.com/throneproj/ThroneForAndroid/stargazers)
-[![License](https://img.shields.io/github/license/throneproj/ThroneForAndroid?style=flat-square&color=6E7781)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-@ThroneProj-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/ThroneProj)
-[![Sponsor](https://img.shields.io/badge/Sponsor-Throne-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](#supporting-throne)
+## Highlights
 
-</div>
+- **Throne Desktop Visual Identity, Redesigned for Mobile**
+  - Ships all 5 authentic Throne Desktop themes (**QDarkStyle Dark Slate** as default, **BlackSoft**, **FlatGray**, **LightBlue**, **SoftPink**) alongside system night mode, AMOLED black overlay, and Android 12+ Monet dynamic color.
+  - Custom mode-ring animated Start/Stop control reflecting Throne Desktop's status colors (**VPN/TUN Crimson**, **Proxy Blue**, **Connecting Amber**, **Idle Royal Gold**).
+  - Compact mobile Home quick-control strip (1-tap VPN/Proxy mode toggle, active Routing Profile switcher, Exit-Through Direct/WARP chip, AdBlock toggle, searchable Quick Group Switcher, and Desktop-style **Command Palette**).
+  - Original Renown royal crown-shield adaptive launcher icon, monochrome Android 13+ themed icon, notification/Quick Settings tile icon, and branded splash screen.
+- **Complete Protocol & Core Support (`ThroneCore` — `sing-box` + `Xray-core`)**
+  - 26 protocol & outbound types: VLESS (sing-box & Xray XHTTP/XDRIVE/mKCP/REALITY/FinalMask), VMess, Trojan, Shadowsocks, Hysteria 1/2, TUIC, AnyTLS, Mieru, Snell, NaïveProxy (Cronet), TrustTunnel, ShadowTLS, WireGuard / AmneziaWG (with QUIC signature generator), Cloudflare WARP MASQUE, OpenVPN, OpenConnect (with interactive MFA), SSH, SOCKS4/4a/5, HTTP/HTTPS, DNSTT/VayDNS/Slipnet, MasterDNS/StormDNS, Direct, Chain, Auto-Selector, and schema-validated Custom sing-box / Xray JSON configs.
+- **Desktop Feature Parity Built Natively for Android**
+  - **Native Active Connections Viewer** with real-time search, numeric IPv4/IPv6 sorting, traffic totals, connection inspection, and one-tap close/close-all.
+  - **Native Runtime Stats Dashboard** displaying active profile/group/mode/uptime, routing profile, Exit-Through state, live Proxy & Direct speeds, Core process CPU & RAM, database size, and protection status.
+  - **Traffic History Statistics** with per-profile and per-group aggregation, proportional bars, quick stats toggle, and counter reset.
+  - **Built-in OTP Manager (TOTP / HOTP)** with RFC 6238 / 4226 generation, `otpauth://` URI import, 1-tap copy, and `{{otp:Name}}` automatic placeholder expansion in OpenVPN/OpenConnect MFA challenges.
+  - **Automatic VPN Tunnel Health Monitor** with screen-on gating and bounded exponential backoff recovery.
+  - **Full Throne Desktop Compatibility**: `.thrbackup` (v2) local & WebDAV backup/restore, `throne://` & `renown://` deep links, Clash YAML / Base64 / JSON / `.ovpn` / WireGuard `.conf` / QR imports, Route Tester, WARP Endpoint Finder, and DNS Resolver Scanner.
+- **Security & Privacy First**
+  - Zero ads, zero analytics, zero telemetry, zero tracking SDKs.
+  - Cloud backup of `sager_net.db` explicitly disabled (`allowBackup="false"`).
+  - Sensitive credentials/keys automatically redacted before debug config logging.
+  - Cleartext traffic restricted by default via `network_security_config.xml`.
+  - YAML nesting depth DoS protection and hardened intent/shortcut validation.
 
-Throne for Android manages proxy profiles and subscriptions, routes traffic with rule-based routing profiles, and works either as a VPN or as a proxy-only service. It shares [Throne](https://github.com/throneproj/Throne) desktop's core and data model, so profiles, share links, route profiles and `.thrbackup` backups move freely between the two. See the [documentation](https://throneproj.github.io) for guides.
+---
 
-<p align="center">
-  <img width="300" alt="Throne for Android main screen" src=".github/images/screenshot.png" />
-</p>
+## Supported Architectures & Android Versions
 
-## Installation
+- **Minimum Android**: Android 7.0 (API 24) — targeting Android 15 (API 35), compiled with SDK 36.
+- **ABIs**: `arm64-v8a` (primary), `armeabi-v7a`, `x86_64`, plus a **universal APK**.
 
-APKs for arm64-v8a, armeabi-v7a and x86_64 are on [GitHub Releases](https://github.com/throneproj/ThroneForAndroid/releases), with a `SHA256SUMS` file to verify them. Throne runs on Android 7.0 (API 24) or newer, including Android TV.
+---
 
-### Upgrading from 1.x
-Releases from v2.0.0 on are signed with a new key, so Android refuses to install them over a 1.x release (signature conflict). Uninstall the old release first, then import your subscriptions and profiles again: old local configurations are not migrated.
+## Documentation
 
-## Supported protocols
+| Document | Purpose |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Two-process architecture, `ThroneCore.aar` JNI/Go bridge, Room DB, AIDL IPC |
+| [docs/FEATURE_PARITY.md](docs/FEATURE_PARITY.md) | Complete Throne Desktop vs. Renown feature-parity matrix |
+| [docs/UI_UX.md](docs/UI_UX.md) | Visual identity, Desktop theme tokens, mobile adaptation guide |
+| [docs/BUG_FIXES.md](docs/BUG_FIXES.md) | Audited upstream bugs, root causes, fixes, and regression tests |
+| [docs/BUILD.md](docs/BUILD.md) | Building `ThroneCore.aar` and APKs locally and in GitHub Actions |
+| [docs/TESTING.md](docs/TESTING.md) | Automated unit/regression test suites and device verification instructions |
+| [docs/UPSTREAM.md](docs/UPSTREAM.md) | Pinned upstream repositories, commit hashes, and sync strategy |
+| [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Transparent report of platform limitations and remaining gaps |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting policy and security architecture |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party dependencies, icons, fonts, and license compliance |
+| [CHANGELOG.md](CHANGELOG.md) | Release and development changelog |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
 
-- SOCKS
-- HTTP(S)
-- Shadowsocks
-- Trojan
-- VMess
-- VLESS
-- TUIC
-- Hysteria
-- Hysteria2
-- AnyTLS
-- Mieru
-- Snell
-- NaïveProxy
-- TrustTunnel
-- ShadowTLS
-- Wireguard
-- AmneziaWG
-- MASQUE
-- SSH
-- DNSTT / VayDNS
-- MasterDNS
-- Xray VLESS (XHTTP/XDrive)
-- OpenVPN/OpenConnect
-- Custom Outbound (Both Sing-box and Xray)
-- Custom Config (Both Sing-box and Xray)
-- Chaining outbounds
+---
 
-## Subscription Formats
+## Upstream Attribution & License
 
-Various formats are supported, including share links, various JSON representation of Sing-box configs, and v2rayN link format as well as limited support for Shadowsocks and Clash formats.
+Renown is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE).
 
-Deeplinks are also supported, read the [documentation](https://throneproj.github.io/advanced/deeplinks/) for more information.
-
-## Supporting Throne
-
-If Throne is useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/Mahdi-zarei) or with a crypto donation to one of these addresses:
-
-| Coin | Network | Address |
-|:--|:--|:--|
-| **USDT** · **TRX** | TRON (TRC20) | `THR2gbWMaTZh8ACk3VYAAyNRVffvdTRikj` |
-| **USDT** · **USDC** | BNB Smart Chain (BEP20) · Ethereum (ERC20) | `0x7c2dF1867f5AaEE807a835fB3c55E4de4507888A` |
-| **XMR** | Monero | `4AYwwN8qMQCSUb3XfwzfrLNPMHfDme6U7CmNtQY4idCF8GtHHLG68VA3iZK867ypuKFr8J7CjXiJ96eFUA2T6aLVRUbgY3A` |
-
-## Credits
-
-- [SagerNet/sing-box](https://github.com/SagerNet/sing-box)
-- [XTLS/Xray-core](https://github.com/xtls/xray-core)
-- [SagerNet/sing-box-dashboard](https://github.com/SagerNet/sing-box-dashboard)
-- [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid)
-- [SagerNet/SagerNet](https://github.com/SagerNet/SagerNet)
-- [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)
+Renown builds upon the outstanding open-source work of:
+- [Throne Desktop](https://github.com/throneproj/Throne) (GPL-3.0)
+- [Throne for Android](https://github.com/throneproj/ThroneForAndroid) (GPL-3.0)
+- [sing-box](https://github.com/SagerNet/sing-box) & [throneproj/sing-box](https://github.com/throneproj/sing-box) (GPL-3.0)
+- [Xray-core](https://github.com/XTLS/Xray-core) & [throneproj/xray-core](https://github.com/throneproj/xray-core) (MPL-2.0)
+- [NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid), [SagerNet](https://github.com/SagerNet/SagerNet), and [shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android) (GPL-3.0)
