@@ -288,6 +288,26 @@ class CoreServiceAndConnectivityTest {
                 Log.i(TAG, "CoreService.testRoute(Bypass Iran, google.com) = $routeRes")
                 assertNotNull(routeRes)
                 assertFalse("Route test must not report core error: $routeRes", routeRes!!.contains("\"error\":\"cannot", ignoreCase = true))
+                assertTrue(
+                    "Bypass Iran must route international domain google.com via proxy: $routeRes",
+                    routeRes.contains("\"outbound\":\"proxy\""),
+                )
+                assertTrue(
+                    "Bypass Iran must load geoip-ir/geosite-ir rule: $routeRes",
+                    routeRes.contains("Bypass Iran (geoip-ir, geosite-ir)"),
+                )
+
+                val lanRouteRes = withTimeout(15_000L) {
+                    CoreServiceClient.call {
+                        it.testRoute("""{"ip":"192.168.1.1","port":80,"network":"tcp","route_id":${bypassIran.id}}""")
+                    }
+                }
+                Log.i(TAG, "CoreService.testRoute(Bypass Iran, 192.168.1.1) = $lanRouteRes")
+                assertNotNull(lanRouteRes)
+                assertTrue(
+                    "Bypass Iran must route private LAN directly: $lanRouteRes",
+                    lanRouteRes!!.contains("\"outbound\":\"direct\""),
+                )
 
                 SagerNet.stopService()
                 withTimeout(15_000L) { stoppedDeferred.await() }

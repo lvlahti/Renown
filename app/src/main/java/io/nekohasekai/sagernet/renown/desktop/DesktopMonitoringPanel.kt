@@ -140,8 +140,9 @@ class DesktopMonitoringPanel(
         // Keep space for the server table even in short landscape and split-screen windows.
         val screenHeightDp = activity.resources.configuration.screenHeightDp
         val maxHeightPx = (minOf(420, screenHeightDp / 3) * density).toInt()
-        val minHeightPx = minOf((110 * density).toInt(), maxHeightPx)
-        val defaultHeightPx = minOf((185 * density).toInt(), maxHeightPx)
+        val defaultHeightDp = if (screenHeightDp < 500) minOf(110, screenHeightDp / 4) else minOf(185, screenHeightDp / 3)
+        val defaultHeightPx = minOf((defaultHeightDp * density).toInt(), maxHeightPx)
+        val minHeightPx = minOf((84 * density).toInt(), defaultHeightPx)
         body.layoutParams = body.layoutParams.apply { height = defaultHeightPx }
 
         var startRawY = 0f

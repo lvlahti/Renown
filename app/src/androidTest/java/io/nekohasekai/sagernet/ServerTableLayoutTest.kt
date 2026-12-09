@@ -120,15 +120,54 @@ class ServerTableLayoutTest {
             waitUi(1000)
             assertVerticalSingleColumnTable(scenario, "Landscape-Normal")
 
-            // 5. Verify scrolling vertically reaches the bottom (12th profile) and stays strictly vertical
+            // 5. Verify scrolling vertically reaches the bottom (12th profile), has compact bottom padding, and stays strictly vertical
+            var expandedListHeight = 0
             scenario.onActivity { act ->
                 val list = findServerRecycler(act)
+                expandedListHeight = list.height
+                val maxAllowedBottomPadPx = (24 * act.resources.displayMetrics.density).toInt()
+                assertTrue(
+                    "[Landscape-Normal] Bottom padding (${list.paddingBottom}px) must not reserve legacy FAB space (max $maxAllowedBottomPadPx px)",
+                    list.paddingBottom <= maxAllowedBottomPadPx,
+                )
                 val itemCount = list.adapter?.itemCount ?: 0
                 assertTrue("Expected at least 12 profiles in table, got $itemCount", itemCount >= PROFILE_COUNT)
                 list.scrollToPosition(itemCount - 1)
             }
             waitUi(700)
             assertVerticalSingleColumnTable(scenario, "Landscape-Normal-ScrolledBottom")
+            scenario.onActivity { act ->
+                val list = findServerRecycler(act)
+                val lm = list.layoutManager as LinearLayoutManager
+                val itemCount = list.adapter?.itemCount ?: 0
+                assertEquals(
+                    "[Landscape-Normal-ScrolledBottom] Last profile must be visible after scrolling to bottom",
+                    itemCount - 1,
+                    lm.findLastVisibleItemPosition(),
+                )
+            }
+
+            // 6. Verify monitoring panel collapse/expand interaction frees vertical table space and keeps alignment intact
+            scenario.onActivity { act ->
+                act.findViewById<View>(R.id.monitor_toggle_btn).performClick()
+            }
+            waitUi(700)
+            scenario.onActivity { act ->
+                val list = findServerRecycler(act)
+                val monitorBody = act.findViewById<View>(R.id.monitor_content_body)
+                assertFalse("Monitoring panel body must hide when collapsed", monitorBody.isVisible)
+                assertTrue(
+                    "Collapsing monitoring panel must give server table more vertical height (before=$expandedListHeight, after=${list.height})",
+                    list.height > expandedListHeight,
+                )
+            }
+            assertVerticalSingleColumnTable(scenario, "Landscape-Normal-MonitorCollapsed")
+
+            // Restore monitoring panel expanded state for subsequent tests
+            scenario.onActivity { act ->
+                act.findViewById<View>(R.id.monitor_toggle_btn).performClick()
+            }
+            waitUi(500)
         }
 
         // Restore default row density for subsequent tests

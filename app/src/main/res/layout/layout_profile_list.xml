@@ -196,7 +196,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
-                android:paddingBottom="16dp"
+                android:paddingBottom="8dp"
                 android:scrollbarSize="0dp"
                 app:fastScrollAutoHide="true"
                 app:fastScrollThumbColor="?attr/throneRunningMark"

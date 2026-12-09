@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.ThemedActivity
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import io.nekohasekai.sagernet.widget.applyInsetMargin
+import io.nekohasekai.sagernet.widget.applyInsetPadding
 import io.nekohasekai.sagernet.widget.applyListInsets
 import io.nekohasekai.sagernet.widget.updateBasePadding
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +42,8 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
     companion object {
         private const val ARG_GROUP_ID = "group_id"
 
-        /** The list clears the FAB and the stats bar (plus the navigation bar, see applyListInsets). */
-        private const val BOTTOM_PADDING_DP = 80
+        /** Compact bottom clearance for the desktop server table (no floating FAB overlaps the list). */
+        private const val BOTTOM_PADDING_DP = 8
 
         fun newInstance(groupId: Long) = ProfileListFragment().apply {
             arguments = bundleOf(ARG_GROUP_ID to groupId)
@@ -95,7 +96,13 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         list = view.findViewById(R.id.configuration_list)
         // Apply side insets to the shared viewport so headers and rows start at the same X coordinate.
         view.findViewById<View>(R.id.server_table_hscroll).applyInsetMargin(horizontal = true)
-        list.applyListInsets(ime = true, horizontal = false)
+        if (host?.select == true) {
+            list.applyListInsets(ime = true, horizontal = false)
+        } else {
+            // MainActivity's bottom status bar already absorbs the bottom system navigation bar inset.
+            list.clipToPadding = false
+            list.applyInsetPadding(bottom = false, horizontal = false, ime = true)
+        }
         emptyHint = view.findViewById(R.id.profiles_empty)
         emptyHint.applyListInsets()
         if (host?.select == true) {
