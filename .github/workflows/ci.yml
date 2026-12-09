@@ -78,7 +78,7 @@ jobs:
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Build ThroneCore.aar and sing-box schema
@@ -129,7 +129,9 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Run Unit Tests
-        run: ./gradlew :app:testOssDebugUnitTest --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testOssDebugUnitTest --stacktrace
 
       - name: Run Android Lint
         run: ./gradlew :app:lintOssDebug --stacktrace
@@ -138,14 +140,17 @@ jobs:
         run: ./gradlew :app:assembleOssDebug --stacktrace
 
       - name: Build Signed Release APKs (when signing secrets configured)
-        if: ${{ env.HAS_SIGNING == 'true' }}
         env:
-          HAS_SIGNING: ${{ secrets.SIGNING_KEYSTORE_B64 != '' }}
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleOssRelease --stacktrace
+        run: |
+          if [ -n "${SIGNING_KEYSTORE_B64:-}" ]; then
+            ./gradlew :app:assembleOssRelease --stacktrace
+          else
+            echo "Release signing secrets not set; skipping release APK build (debug APKs built above)."
+          fi
 
       - name: Generate SHA-256 Checksums
         run: |

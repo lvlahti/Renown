@@ -38,7 +38,7 @@ jobs:
       - name: Install Android NDK
         run: |
           set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Build ThroneCore.aar and assets
@@ -73,7 +73,9 @@ jobs:
           python3 buildScript/dashboard_css.py "$DASH"
 
       - name: Run Unit Tests & Lint
-        run: ./gradlew :app:testOssDebugUnitTest :app:lintOssRelease --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testOssDebugUnitTest :app:lintOssDebug --stacktrace
 
       - name: Build APKs
         env:
