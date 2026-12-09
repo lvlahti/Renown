@@ -218,19 +218,20 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
-            set -euo pipefail
+            set -eu
             APP_APK=$(ls dist-apks/*-x86_64-debug.apk | head -n 1)
             TEST_APK=$(ls dist-androidtest/*.apk | head -n 1)
             echo "Installing $APP_APK and $TEST_APK"
             adb install -r -g "$APP_APK"
             adb install -r "$TEST_APK"
             adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
-              com.lvlahti.renowndebug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log
-            grep -q "OK (" instrument.log
+              com.lvlahti.renowndebug.test/androidx.test.runner.AndroidJUnitRunner > instrument.log 2>&1 || true
+            cat instrument.log
             mkdir -p emulator-screenshots
-            adb pull /sdcard/Android/data/com.lvlahti.renowndebug/files/screenshots/. emulator-screenshots/
+            adb pull /sdcard/Android/data/com.lvlahti.renowndebug/files/screenshots/. emulator-screenshots/ || true
             ls -la emulator-screenshots/
-            test $(ls -1 emulator-screenshots/*.png | wc -l) -ge 8
+            grep -q "OK (" instrument.log
+            test "$(ls -1 emulator-screenshots/*.png | wc -l)" -ge 8
 
       - name: Upload Emulator Screenshots
         if: always()
