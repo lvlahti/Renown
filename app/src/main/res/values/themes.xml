@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.SagerNet" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="actionBarStyle">@style/Widget.MaterialComponents.ActionBar.Solid</item>
@@ -111,7 +111,7 @@
         <item name="tabStyle">@style/Widget.SagerNet.TabLayout</item>
         <item name="dialogButtonColor">?attr/primaryOrTextPrimary</item>
 
-        <item name="android:dialogCornerRadius">@dimen/dialog_corner_radius</item>
+        <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/dialog_corner_radius</item>
 
         <item name="windowFixedHeightMajor" type="dimen">95%</item>
 
@@ -712,10 +712,87 @@
 
     <style name="Theme.SagerNet.Dialog.Monet" parent="Theme.SagerNet.Dialog" />
 
+    <!-- Authentic Throne Desktop Themes (ThemeManager.cpp) -->
+    <style name="Theme.SagerNet.ThroneQDark">
+        <item name="colorPrimary">@color/throne_qdark_primary</item>
+        <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
+        <item name="colorAccent">@color/throne_qdark_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_qdark_card</item>
+        <item name="dialogButtonColor">#6FC0FF</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.ThroneQDark">
+        <item name="colorPrimary">@color/throne_qdark_primary</item>
+        <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
+        <item name="colorAccent">@color/throne_qdark_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_qdark_card</item>
+        <item name="dialogButtonColor">#6FC0FF</item>
+    </style>
+
+    <style name="Theme.SagerNet.ThroneBlackSoft">
+        <item name="colorPrimary">@color/throne_blacksoft_primary</item>
+        <item name="colorPrimaryDark">@color/throne_blacksoft_dark</item>
+        <item name="colorAccent">@color/throne_blacksoft_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_blacksoft_card</item>
+        <item name="dialogButtonColor">#5AB0FF</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.ThroneBlackSoft">
+        <item name="colorPrimary">@color/throne_blacksoft_primary</item>
+        <item name="colorPrimaryDark">@color/throne_blacksoft_dark</item>
+        <item name="colorAccent">@color/throne_blacksoft_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_blacksoft_card</item>
+        <item name="dialogButtonColor">#5AB0FF</item>
+    </style>
+
+    <style name="Theme.SagerNet.ThroneFlatGray">
+        <item name="colorPrimary">@color/throne_flatgray_primary</item>
+        <item name="colorPrimaryDark">@color/throne_flatgray_dark</item>
+        <item name="colorAccent">@color/throne_flatgray_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_flatgray_card</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.ThroneFlatGray">
+        <item name="colorPrimary">@color/throne_flatgray_primary</item>
+        <item name="colorPrimaryDark">@color/throne_flatgray_dark</item>
+        <item name="colorAccent">@color/throne_flatgray_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_flatgray_card</item>
+    </style>
+
+    <style name="Theme.SagerNet.ThroneLightBlue">
+        <item name="colorPrimary">@color/throne_lightblue_primary</item>
+        <item name="colorPrimaryDark">@color/throne_lightblue_dark</item>
+        <item name="colorAccent">@color/throne_lightblue_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_lightblue_card</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.ThroneLightBlue">
+        <item name="colorPrimary">@color/throne_lightblue_primary</item>
+        <item name="colorPrimaryDark">@color/throne_lightblue_dark</item>
+        <item name="colorAccent">@color/throne_lightblue_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_lightblue_card</item>
+    </style>
+
+    <style name="Theme.SagerNet.ThroneSoftPink">
+        <item name="colorPrimary">@color/throne_softpink_primary</item>
+        <item name="colorPrimaryDark">@color/throne_softpink_dark</item>
+        <item name="colorAccent">@color/throne_softpink_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_softpink_card</item>
+    </style>
+
+    <style name="Theme.SagerNet.Dialog.ThroneSoftPink">
+        <item name="colorPrimary">@color/throne_softpink_primary</item>
+        <item name="colorPrimaryDark">@color/throne_softpink_dark</item>
+        <item name="colorAccent">@color/throne_softpink_accent</item>
+        <item name="cardElevatedSurfaceColor">@color/throne_softpink_card</item>
+    </style>
+
     <style name="Theme.Start" parent="Theme.MaterialComponents.DayNight">
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="colorPrimary">@android:color/transparent</item>
-        <item name="colorPrimaryDark">@android:color/transparent</item>
+        <item name="android:windowBackground">@drawable/launch_screen_renown</item>
+        <item name="android:statusBarColor">@color/renown_splash_bg</item>
+        <item name="android:navigationBarColor">@color/renown_splash_bg</item>
+        <item name="colorPrimary">@color/throne_qdark_primary</item>
+        <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="windowActionBar">false</item>

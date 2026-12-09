@@ -28,6 +28,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceDataStore
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import io.nekohasekai.sagernet.Key
@@ -39,6 +41,10 @@ import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyGroup
+import io.nekohasekai.sagernet.database.RouteManager
+import io.nekohasekai.sagernet.outbound.config.ExitThrough
+import io.nekohasekai.sagernet.renown.ui.CommandPaletteDialog
+import io.nekohasekai.sagernet.renown.ui.GroupSwitcherDialog
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.ktx.dp2px
@@ -225,6 +231,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         readProfileState()
 
         setUpToolbar()
+        setUpQuickStrip(view)
         tabLayout = view.findViewById(R.id.group_tab)
         pager = view.findViewById(R.id.group_pager)
         groupProgress = view.findViewById(R.id.group_progress)
@@ -305,6 +312,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
 
         if (!select) {
+            refreshQuickStrip(view)
             testPanel = TestPanelController(this, panelContainer, side = sidePanel).apply {
                 onSelectProfile = { id -> selectProfile(id, toggleOnTv = false) }
                 onSorted = { groupId, id -> revealSorted(groupId, id) }
@@ -324,6 +332,77 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 setProfileState(selectedProxy, if (serviceStarted) currentProfile else 0L)
             }
         }
+    }
+
+    private fun setUpQuickStrip(root: View) {
+        val strip = root.findViewById<View>(R.id.renown_quick_strip) ?: return
+        if (select) {
+            strip.isVisible = false
+            return
+        }
+        strip.isVisible = true
+        strip.applyInsetPadding(horizontal = true)
+        val chipMode = root.findViewById<Chip>(R.id.chip_quick_mode)
+        val chipRoute = root.findViewById<Chip>(R.id.chip_quick_route)
+        val chipExit = root.findViewById<Chip>(R.id.chip_quick_exit)
+        val chipAdblock = root.findViewById<Chip>(R.id.chip_quick_adblock)
+        val chipGroups = root.findViewById<Chip>(R.id.chip_quick_groups)
+        val chipPalette = root.findViewById<Chip>(R.id.chip_quick_palette)
+
+        chipMode.setOnClickListener {
+            DataStore.serviceMode = if (DataStore.serviceMode == Key.MODE_VPN) Key.MODE_PROXY else Key.MODE_VPN
+            refreshQuickStrip(root)
+            if (DataStore.serviceState.canStop) SagerNet.reloadService()
+        }
+        chipRoute.setOnClickListener {
+            val usable = RouteManager.usable()
+            if (usable.isEmpty()) return@setOnClickListener
+            val currentId = RouteManager.current().id
+            val names = usable.map { it.name.ifBlank { "#${it.id}" } }.toTypedArray()
+            val checked = usable.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.menu_route)
+                .setSingleChoiceItems(names, checked) { dialog, which ->
+                    DataStore.currentRouteId = usable[which].id
+                    refreshQuickStrip(root)
+                    needReload()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        chipExit.setOnClickListener {
+            DataStore.exitThrough = if (DataStore.isWarpExit) ExitThrough.SERVER else ExitThrough.WARP
+            refreshQuickStrip(root)
+            needReload()
+        }
+        chipAdblock.setOnClickListener {
+            DataStore.adblockEnable = chipAdblock.isChecked
+            needReload()
+        }
+        chipGroups.setOnClickListener {
+            GroupSwitcherDialog.show(
+                requireContext(),
+                viewLifecycleOwner.lifecycleScope,
+                pagerAdapter.groups,
+                currentGroupId,
+            ) { idx ->
+                pager.setCurrentItem(idx, animationsEnabled())
+            }
+        }
+        chipPalette.setOnClickListener {
+            (activity as? MainActivity)?.let { CommandPaletteDialog.show(it) }
+        }
+    }
+
+    private fun refreshQuickStrip(root: View? = view) {
+        if (select || root == null) return
+        root.findViewById<Chip>(R.id.chip_quick_mode)?.text =
+            if (DataStore.serviceMode == Key.MODE_VPN) getString(R.string.mode_vpn_short) else getString(R.string.mode_proxy_short)
+        root.findViewById<Chip>(R.id.chip_quick_route)?.text = RouteManager.current().name.ifBlank { getString(R.string.menu_route) }
+        root.findViewById<Chip>(R.id.chip_quick_exit)?.text =
+            if (DataStore.isWarpExit) getString(R.string.home_warp_short) else getString(R.string.home_direct_short)
+        root.findViewById<Chip>(R.id.chip_quick_adblock)?.isChecked = DataStore.adblockEnable
     }
 
     override fun onDestroyView() {

@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.widget
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.AttributeSet
@@ -8,6 +10,7 @@ import android.view.PointerIcon
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -15,8 +18,10 @@ import androidx.vectordrawable.graphics.drawable.Animatable2Compat
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.progressindicator.BaseProgressIndicator
+import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.database.DataStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import java.util.*
@@ -79,8 +84,36 @@ class ServiceButton @JvmOverloads constructor(
     private val animationQueue = ArrayDeque<AnimatedState>()
 
     private var checked = false
+    private var currentState: BaseService.State = BaseService.State.Idle
     private var delayedAnimation: Job? = null
     private lateinit var progress: BaseProgressIndicator<*>
+
+    // Throne Desktop StartStopButton mode ring (StartStopButton.cpp):
+    // VPN/TUN = Crimson (#9C1A1A), Proxy = Blue (#379BFF), Connecting/Stopping = Amber (#FFB32C), Idle = Royal Gold.
+    private val modeRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = resources.displayMetrics.density * 2.5f
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val ringColorRes = when (currentState) {
+            BaseService.State.Connecting, BaseService.State.Stopping -> R.color.throne_mode_connecting
+            BaseService.State.Connected -> {
+                if (DataStore.serviceMode == Key.MODE_VPN) R.color.throne_mode_vpn else R.color.throne_mode_proxy
+            }
+            else -> R.color.renown_gold
+        }
+        modeRingPaint.color = ContextCompat.getColor(context, ringColorRes)
+        modeRingPaint.alpha = if (currentState == BaseService.State.Connected || currentState == BaseService.State.Connecting) 245 else 140
+        val inset = modeRingPaint.strokeWidth / 2f + resources.displayMetrics.density * 1.5f
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = (minOf(width, height) / 2f) - inset
+        if (radius > 0f) {
+            canvas.drawCircle(cx, cy, radius, modeRingPaint)
+        }
+    }
     fun initProgress(progress: BaseProgressIndicator<*>) {
         this.progress = progress
         progress.progressDrawable?.addSpringAnimationEndListener(this)
@@ -108,6 +141,7 @@ class ServiceButton @JvmOverloads constructor(
     }
 
     fun changeState(state: BaseService.State, previousState: BaseService.State, animate: Boolean) {
+        currentState = state
         when (state) {
             BaseService.State.Connecting -> changeState(iconConnecting, animate)
             BaseService.State.Connected -> changeState(iconConnected, animate)
@@ -118,6 +152,7 @@ class ServiceButton @JvmOverloads constructor(
         }
         checked = state == BaseService.State.Connected
         refreshDrawableState()
+        invalidate()
         val description = context.getText(if (state.canStop) R.string.disconnect else R.string.connect)
         contentDescription = description
         TooltipCompat.setTooltipText(this, description)

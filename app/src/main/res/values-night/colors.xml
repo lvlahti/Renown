@@ -39,4 +39,11 @@
     <color name="dialog_button_indigo">#9FA8DA</color>
     <color name="dialog_button_brown">#BCAAA4</color>
     <color name="dialog_button_blue_grey">#B0BEC5</color>
+
+    <!-- Throne Desktop themes in night mode -->
+    <color name="throne_qdark_card">#22303D</color>
+    <color name="throne_blacksoft_card">#4E4E4E</color>
+    <color name="throne_flatgray_card">#1B242E</color>
+    <color name="throne_lightblue_card">#152635</color>
+    <color name="throne_softpink_card">#2B1928</color>
 </resources>

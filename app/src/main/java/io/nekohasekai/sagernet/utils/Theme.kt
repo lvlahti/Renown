@@ -35,8 +35,13 @@ object Theme {
     const val BLACK = 21
     const val VERDANT_MINT = 22
     const val WHITE = 23
+    const val THRONE_QDARK = 24
+    const val THRONE_BLACKSOFT = 25
+    const val THRONE_FLATGRAY = 26
+    const val THRONE_LIGHTBLUE = 27
+    const val THRONE_SOFTPINK = 28
 
-    private fun defaultTheme() = PINK_SSR
+    private fun defaultTheme() = THRONE_QDARK
 
     fun apply(context: Context) {
         context.setTheme(getTheme())
@@ -69,7 +74,8 @@ object Theme {
         return if (usingMonetTheme()) {
             getTheme(MONET)
         } else {
-            getTheme(DataStore.appTheme)
+            val saved = DataStore.appTheme
+            getTheme(if (saved == 0) defaultTheme() else saved)
         }
     }
 
@@ -77,7 +83,8 @@ object Theme {
         return if (usingMonetTheme()) {
             getDialogTheme(MONET)
         } else {
-            getDialogTheme(DataStore.appTheme)
+            val saved = DataStore.appTheme
+            getDialogTheme(if (saved == 0) defaultTheme() else saved)
         }
     }
 
@@ -109,6 +116,11 @@ object Theme {
             WHITE ->
                 // White only applies outside night mode; at night it falls back to Black
                 if (usingNightMode()) R.style.Theme_SagerNet_White_Night else R.style.Theme_SagerNet_White
+            THRONE_QDARK -> R.style.Theme_SagerNet_ThroneQDark
+            THRONE_BLACKSOFT -> R.style.Theme_SagerNet_ThroneBlackSoft
+            THRONE_FLATGRAY -> R.style.Theme_SagerNet_ThroneFlatGray
+            THRONE_LIGHTBLUE -> R.style.Theme_SagerNet_ThroneLightBlue
+            THRONE_SOFTPINK -> R.style.Theme_SagerNet_ThroneSoftPink
             else -> getTheme(defaultTheme())
         }
     }
@@ -140,6 +152,11 @@ object Theme {
             VERDANT_MINT -> R.style.Theme_SagerNet_Dialog_VerdantMint
             WHITE ->
                 if (usingNightMode()) R.style.Theme_SagerNet_Dialog_White_Night else R.style.Theme_SagerNet_Dialog_White
+            THRONE_QDARK -> R.style.Theme_SagerNet_Dialog_ThroneQDark
+            THRONE_BLACKSOFT -> R.style.Theme_SagerNet_Dialog_ThroneBlackSoft
+            THRONE_FLATGRAY -> R.style.Theme_SagerNet_Dialog_ThroneFlatGray
+            THRONE_LIGHTBLUE -> R.style.Theme_SagerNet_Dialog_ThroneLightBlue
+            THRONE_SOFTPINK -> R.style.Theme_SagerNet_Dialog_ThroneSoftPink
             else -> getDialogTheme(defaultTheme())
         }
     }

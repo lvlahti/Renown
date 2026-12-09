@@ -26,6 +26,11 @@
         <item>@color/material_light_black</item>
         <item>@color/color_verdant_mint</item>
         <item>@color/color_white_theme</item>
+        <item>@color/throne_qdark_primary</item>
+        <item>@color/throne_blacksoft_primary</item>
+        <item>@color/throne_flatgray_primary</item>
+        <item>@color/throne_lightblue_primary</item>
+        <item>@color/throne_softpink_primary</item>
     </integer-array>
 
     <color name="material_amber_500">#FFC107</color>
@@ -149,5 +154,46 @@
     <color name="dialog_button_indigo">@color/material_indigo_500</color>
     <color name="dialog_button_brown">@color/material_brown_500</color>
     <color name="dialog_button_blue_grey">@color/material_blue_grey_500</color>
+
+    <!-- Renown splash & Throne Desktop palette tokens (ThemeManager.cpp) -->
+    <color name="renown_splash_bg">#141C27</color>
+    <color name="renown_gold">#D4AF37</color>
+
+    <!-- Throne Desktop: QDarkStyle (#19232D bg, #346792 highlight, #6FC0FF accent) -->
+    <color name="throne_qdark_primary">#19232D</color>
+    <color name="throne_qdark_dark">#121A22</color>
+    <color name="throne_qdark_accent">#346792</color>
+    <color name="throne_qdark_card">#22303D</color>
+
+    <!-- Throne Desktop: BlackSoft (#444444 bg, #646464 highlight, #5AB0FF accent) -->
+    <color name="throne_blacksoft_primary">#444444</color>
+    <color name="throne_blacksoft_dark">#363636</color>
+    <color name="throne_blacksoft_accent">#5AB0FF</color>
+    <color name="throne_blacksoft_card">#4E4E4E</color>
+
+    <!-- Throne Desktop: FlatGray (#FFFFFF bg, #2A6CB0 primary, #F6F6F6 alt) -->
+    <color name="throne_flatgray_primary">#2A6CB0</color>
+    <color name="throne_flatgray_dark">#1F5287</color>
+    <color name="throne_flatgray_accent">#379BFF</color>
+    <color name="throne_flatgray_card">#F2F6FA</color>
+
+    <!-- Throne Desktop: LightBlue (#EAF7FF bg, #1D6FB8 primary, #DAEFFF alt) -->
+    <color name="throne_lightblue_primary">#1D6FB8</color>
+    <color name="throne_lightblue_dark">#16548C</color>
+    <color name="throne_lightblue_accent">#3299FF</color>
+    <color name="throne_lightblue_card">#E3F3FF</color>
+
+    <!-- Throne Desktop: SoftPink (#FFF0FB bg, #B92BA6 primary, #FBDDF5 alt) -->
+    <color name="throne_softpink_primary">#B92BA6</color>
+    <color name="throne_softpink_dark">#883983</color>
+    <color name="throne_softpink_accent">#FB7299</color>
+    <color name="throne_softpink_card">#FCE9F8</color>
+
+    <!-- Throne Desktop StartStopButton mode rings (StartStopButton.cpp) -->
+    <color name="throne_mode_core">#2EA051</color>
+    <color name="throne_mode_proxy">#379BFF</color>
+    <color name="throne_mode_vpn">#9C1A1A</color>
+    <color name="throne_mode_connecting">#FFB32C</color>
+    <color name="throne_lockdown_ok">#2E7D32</color>
 
 </resources>
