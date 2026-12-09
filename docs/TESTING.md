@@ -10,10 +10,14 @@ Run all JVM unit, security, and regression tests with:
 
 | Test Class | Coverage | Status |
 | --- | --- | --- |
+| `OfficialRoutePresetsTest` | All 8 official `throneproj/routeprofiles` presets (`Bypass Iran`, `Bypass China`, `Bypass Russia`, `Default`, etc.), rule ordering, `RawRouteValidator` compatibility/rejection | Automated JVM |
+| `OtpStoreEncryptionTest` | AES-256-GCM authenticated encryption round-trip, tamper rejection, unique IVs, plaintext leakage prevention | Automated JVM |
+| `TrafficTimeSeriesTest` | 5-minute bucket alignment, multi-profile aggregation over `1H`/`24H`/`7D`/`30D` ranges, Proxy vs Direct split | Automated JVM |
+| `ServerTableConfigTest` | Desktop server table column visibility persistence, sort cycling, compact row mode | Automated JVM |
+| `TunnelHealthBackoffTest` | `TunnelHealthMonitor.BackoffPolicy` (Android #184): consecutive failure threshold, bounded backoff, screen-off adaptive cadence (180s–300s), escalating soft→full recovery & circuit breaker | Automated JVM |
 | `TotpGeneratorTest` | RFC 6238 SHA-1 & SHA-256 official test vectors, Base32 validation, `otpauth://` parsing/round-trip, invalid scheme rejection, `{{otp:Name}}` expansion | Automated JVM |
 | `IpAddressComparatorTest` | Regression test for Throne Desktop #2240 numeric IPv4/IPv6 sorting | Automated JVM |
 | `CoreApiClientTest` | sing-box / Clash `/connections` JSON parser, traffic totals, null/empty resilience | Automated JVM |
-| `TunnelHealthBackoffTest` | `TunnelHealthMonitor.BackoffPolicy` (Android #184): consecutive failure threshold, bounded exponential backoff, reset on recovery | Automated JVM |
 | `SecurityAndRegressionTest` | Regression test for Android #194 (`throne-bridge` direct-only hijack), CVE-2022-25857 YAML depth DoS, `LogRedactor` secret scrubbing | Automated JVM |
 | `CommandPaletteFilterTest` | Multi-token fuzzy search over profiles, groups, actions, and screens | Automated JVM |
 | `ThrBackupTest` | `.thrbackup` v2 cross-platform backup/restore archive parsing & integrity | Automated JVM |
@@ -30,26 +34,29 @@ Run all JVM unit, security, and regression tests with:
 ./gradlew :app:lintOssDebug
 ```
 
-`lint` is configured with `warningsAsErrors = true` and `checkAllWarnings = true`.
+`lint` runs with `abortOnError = true` and `checkAllWarnings = true`.
 
 ---
 
-## Device & Emulator Verification (Manual / Physical Hardware Checklist)
+## Android Emulator Instrumentation & Screenshot Verification (CI)
 
-Because the build environment has no attached physical Android device or running AVD emulator, live on-device VPN and UI instrumentation tests are **unverified** in this environment and must be executed on a device or Android emulator:
+`app/src/androidTest/java/io/nekohasekai/sagernet/RenownScreenshotTest.kt` runs automatically on an API 34 `x86_64` Android Emulator (Pixel 6 profile, KVM-accelerated) in GitHub Actions (`.github/workflows/ci.yml` → `emulator-ui-tests`), verifying:
+
+1. Desktop 5-menu bar, square Start/Stop button, Server Table, and integrated Monitoring Panel in **Portrait** and **Landscape**.
+2. 1-tap **Bypass Iran** activation directly from the main bar (`OfficialRoutePresets.isBypassIranActive(...)`).
+3. Desktop **Routing** menu hierarchy and official presets.
+4. Real Room v24 `traffic_samples` time-series chart rendering in the Monitoring Panel.
+5. Desktop tabbed **Settings** workstation (Basic & Routing tabs) and **About** screen monochrome logo.
+6. Android Keystore AES-256-GCM OTP persistence (`renown_otp.enc` verified non-plaintext on disk).
+7. Official monochrome launcher icon in the Android App Drawer.
+
+---
+
+## Physical Hardware Verification (Manual Checklist)
+
+Live physical-network VPN tunneling, Wi-Fi ↔ cellular handoffs, and Huawei PowerGenie screen-off soak tests cannot be fully simulated in a CI emulator and should be verified on physical Android devices:
 
 ```bash
-# Install arm64-v8a or universal APK on device/emulator
-adb install -r app/build/outputs/apk/oss/debug/Renown-1.0.0-universal-debug.apk
-
-# Verify VPN establishment, IPv4/IPv6 routing, DNS hijack, and profile switching
-adb logcat -s SagerNetVpnService:I CoreLifecycle:I
+adb install -r Renown-1.1.0-arm64-v8a-debug.apk
+adb logcat -s SagerNetVpnService:I CoreLifecycle:I TunnelHealthMonitor:I
 ```
-
-Recommended on-device verification scenarios:
-1. Connect/disconnect across VLESS, VMess, Trojan, Shadowsocks, Hysteria2, WireGuard, and OpenConnect profiles against a controlled test server.
-2. Verify screen rotation, portrait/landscape, tablet layout, and RTL locale (`fa_IR` / `ar_SA`).
-3. Verify Wi-Fi ↔ cellular switching, airplane mode toggle, Doze idle/wake, and Always-On + Lockdown VPN mode.
-4. Verify `.thrbackup` round-trip export from Throne Desktop → import into Renown (and reverse).
-5. Verify OTP Manager live codes and `{{otp:Name}}` expansion during OpenVPN/OpenConnect MFA sign-in.
-6. Verify Native Connections screen (`127.0.0.1` Core API enabled), Runtime Stats live CPU/RAM/uptime, and Traffic History per-profile & per-group aggregation.

@@ -2,6 +2,41 @@
 
 All notable changes to **Renown** are documented in this file.
 
+## [1.1.0] - 2026-12-09
+
+Major **Throne Desktop UI Overhaul, Monochrome Logo Rebranding, Bypass Iran & Stability Update** (`VERSION_CODE=110`).
+
+### Added — Throne Desktop UI Overhaul (Portrait, Landscape, Tablet & Persian RTL)
+- **Desktop Top Bar & 5-Menu Hierarchy** (`DesktopMenuController`, `layout_main.xml`, `layout-land/layout_main.xml`, `layout-sw600dp/layout_main.xml`): Replaced the Material FAB + hidden-drawer primary navigation with Throne Desktop's recognizable **Program**, **Settings**, **Groups**, **Routing**, and **Tools** dropdown menus alongside a compact square mode-ring **Start/Stop** button (`DesktopStartStopButton`).
+- **Compact Desktop Controls**: Direct top-bar toggles for **Tun mode**, **Local proxy**, **1-tap Bypass Iran**, **Routing profile picker**, **WARP**, and **AdBlock**.
+- **Responsive Multi-Column Server Table** (`ServerTableConfig`, `ProfileRowHolder`, `layout_profile.xml`, `layout_profile_compact.xml`, `layout_profile_list.xml`): Synchronized horizontal scrolling, sticky clickable sortable column headers (`Type`, `Name`, `Address`, `Port`, `Latency`, `Exit IP`, `Speed`, `Traffic`, `Status`), configurable column visibility & compact row density, inline Funnel filter bar, alternating row shading, active `✓` row highlight, pinned row tint, multi-select, long-press context menu, and expandable inline row detail drawer.
+- **Integrated Collapsible & Resizable Monitoring Panel** (`DesktopMonitoringPanel`, `layout_monitoring_panel.xml`, `LiveSpeedChartView`, `TimeSeriesChartView`): Docked lower diagnostic workstation with drag splitter handle and instant tabs for **Logs**, **Connections**, **Traffic Graph**, **Runtime Stats**, and **Traffic History** — usable without leaving the server table.
+- **Desktop Settings Workstation** (`SettingsFragment`, `layout_settings_desktop.xml`, `layout-sw600dp/layout_settings_desktop.xml`, `layout_preference_category.xml`): Reorganized all settings to mirror Throne Desktop's 5 dialogs (**Basic Settings**, **Routing Settings**, **Tun Settings**, **Preset Settings**, **Integration**) with sub-tabs, Qt `QGroupBox`-style category headers, and a tablet two-pane rail.
+- **Desktop Status Bar** (`layout_desktop_statusbar.xml`): Shows running profile, inbound `host:port`, live Proxy/Direct upload & download speeds, and tap-to-ping.
+- **Full Persian (`fa`) RTL localization** for all desktop menus, columns, controls, monitoring tabs, and settings labels.
+
+### Added — Official Routing Presets & One-Tap Bypass Iran
+- **Zero-Setup Official Routing Presets** (`OfficialRoutePresets`): Built-in offline support for all 8 official `throneproj/routeprofiles` presets — **Default**, **Bypass Iran**, **Bypass China**, **Bypass Russia**, **Proxy China Blocked**, **Proxy Russia Blocked**, **Proxy Antizapret**, and **Proxy Refilter** — preserving exact upstream rule-sets and rule order (`hijack-dns`, `ip_is_private -> direct`, `geoip-ir` / `geosite-ir -> direct`).
+- **Prominent 1-Tap Bypass Iran Control**: Directly on the main top bar and in the Routing menu with clear active visual state; activates immediately without manual download or setup.
+- **Raw Desktop Routing Validation & Zero Silent Fallback** (`RawRouteValidator`, `ConfigGenerator.buildRawRouteSection`, `RouteManager`): Compatible Throne Desktop raw JSON routing profiles now compile and execute directly on Android sing-box; profiles using desktop-only fields (`process_path`, `tls_spoof`, `preferred_by`, local rule-sets) fail explicitly with clear diagnostics and require explicit user confirmation before switching to Default.
+
+### Changed — New Official Monochrome Renown Logo
+- Replaced the previous v1.0.0 gold crown-and-shield artwork across all launcher densities (`mdpi`–`xxxhdpi`), adaptive foreground/background/monochrome icons, round icons, splash screens, About screen, TV banner, notification/Quick Settings tile silhouette (`ic_renown_tile`), and README branding using the supplied monochrome circular troll-and-crown master artwork (`branding/renown_logo_master.png`, generated via `tools/generate_branding_assets.py`).
+- Documented logo provenance, technical adaptations, and unresolved third-party artwork/trademark notices in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
+
+### Fixed — Security, Reliability & Real Time-Series History
+- **Android Keystore AES-256-GCM Encrypted OTP Storage** (`OtpStore`): Migrated OTP secrets from plaintext `renown_otp.json` to hardware-backed Keystore AES-256-GCM (`renown_otp.enc`) with OS `FileChannel.lock()` cross-process safety and automatic verified migration + zero-wipe deletion of legacy plaintext files.
+- **Power-Aware Background Tunnel Health Monitor** (`TunnelHealthMonitor`, `BaseService`): Removed the screen-off blind skip; uses adaptive background cadence (3× base interval, 180s–300s), escalating soft `resetNetwork()` → `FULL_RECONNECT` with a sliding-window circuit breaker (max 3 reconnects / 15m), immediate Doze-wake probe trigger, and proper `CoroutineScope` cancellation.
+- **Real Persistent Time-Series Traffic History** (`TrafficSampleEntity`, Room DB v24 `MIGRATION_23_24`, `TrafficLooper`, `TrafficHistoryFragment`): Records genuine 5-minute bucketed Proxy/Direct traffic deltas (`traffic_samples`) with 30-day pruning, clearly separating time-series charts (`1H`, `24H`, `7D`, `30D`) from lifetime cumulative counters.
+- **Theme & Lifecycle Fixes**: Fixed light-mode background override on `Theme.SagerNet.ThroneQDark` and `Theme.SagerNet.ThroneBlackSoft`; cancelled `ProxyInstance.looperScope` on `close()`; guarded `VpnService.onDestroy()` against clearing a newer service instance.
+
+### Removed — Repository Cleanup
+- Removed 12 obsolete legacy UI & branding files (`ServiceButton.kt`, `FabProgressBehavior.kt`, `StatsBar.kt`, `layout_stats_bar_content.xml`, `layout-land/layout_stats_bar_content.xml`, `stats_bar_menu.xml`, `main_drawer_menu.xml`, `fab_focus_ring.xml`, `ic_renown_foreground.xml`, `ic_renown_monochrome.xml`, `ic_throne_tile.xml`, `ic_qu_shadowsocks_foreground.xml`).
+
+### Added — Verification & CI
+- Expanded JVM unit/security/routing/table tests to **58 tests** (`OfficialRoutePresetsTest`, `OtpStoreEncryptionTest`, `TrafficTimeSeriesTest`, `ServerTableConfigTest`, expanded `TunnelHealthBackoffTest`).
+- Added real Android Emulator instrumentation test & screenshot capture (`RenownScreenshotTest`) running on KVM in GitHub Actions (`ci.yml`).
+
 ## [1.0.0] - 2026-12-09
 
 Initial production-ready release of **Renown**, an independent GPL-3.0 Android port of **Throne Desktop** built on the native Android & `ThroneCore` foundation of **Throne for Android** (`031a0ab7`) and **Throne Desktop** (`44e16c06`).

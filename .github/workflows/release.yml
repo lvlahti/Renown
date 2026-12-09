@@ -23,6 +23,31 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Resolve pinned ThroneCore ref
+        id: core
+        run: |
+          set -euo pipefail
+          REF=$(sed -n 's/^THRONE_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
+          test -n "$REF"
+          THRONE_DIR="$(dirname "$GITHUB_WORKSPACE")/Throne"
+          rm -rf "$THRONE_DIR"
+          git init -q "$THRONE_DIR"
+          git -C "$THRONE_DIR" remote add origin https://github.com/throneproj/Throne
+          git -C "$THRONE_DIR" fetch -q --depth 1 origin "$REF"
+          git -C "$THRONE_DIR" checkout -q --detach FETCH_HEAD
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "dir=$THRONE_DIR" >> "$GITHUB_OUTPUT"
+          echo "script_sha=$(sha256sum "$THRONE_DIR/script/build_android.sh" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache ThroneCore AAR and schema
+        id: core-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/libs/ThroneCore.aar
+            app/src/main/assets/schema/sing-box.json
+          key: renown-core-${{ steps.core.outputs.ref }}-${{ steps.core.outputs.script_sha }}-${{ env.GO_VERSION }}-${{ env.NDK_VERSION }}
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -30,37 +55,36 @@ jobs:
           java-version: "17"
 
       - name: Setup Go
+        if: steps.core-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
 
       - name: Install Android NDK
+        if: steps.core-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
-      - name: Build ThroneCore.aar and assets
+      - name: Build ThroneCore.aar and schema
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ steps.core.outputs.dir }}
         run: |
           set -euo pipefail
-          REF=$(sed -n 's/^THRONE_CORE_REF=//p' nb4a.properties | tr -d '\r[:space:]')
-          THRONE_DIR="$(dirname "$GITHUB_WORKSPACE")/Throne"
-          rm -rf "$THRONE_DIR"
-          git init -q "$THRONE_DIR"
-          git -C "$THRONE_DIR" remote add origin https://github.com/throneproj/Throne
-          git -C "$THRONE_DIR" fetch -q --depth 1 origin "$REF"
-          git -C "$THRONE_DIR" checkout -q --detach FETCH_HEAD
-
           go install "github.com/sagernet/gomobile/cmd/gomobile@${GOMOBILE_VERSION}"
           go install "github.com/sagernet/gomobile/cmd/gobind@${GOMOBILE_VERSION}"
           export PATH="$(go env GOPATH)/bin:$PATH"
+          DEST="$GITHUB_WORKSPACE/app/libs" bash script/build_android.sh
+          TAGS=$(sed -n 's/^TAGS="\(.*\)"$/\1/p' script/build_android.sh)
+          OUT="$GITHUB_WORKSPACE/app/src/main/assets/schema/sing-box.json"
+          mkdir -p "$(dirname "$OUT")"
+          (cd core && CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$OUT")
 
-          (cd "$THRONE_DIR" && DEST="$GITHUB_WORKSPACE/app/libs" bash script/build_android.sh)
-          TAGS=$(sed -n 's/^TAGS="\(.*\)"$/\1/p' "$THRONE_DIR/script/build_android.sh")
-          mkdir -p app/src/main/assets/schema
-          (cd "$THRONE_DIR/core" && CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$GITHUB_WORKSPACE/app/src/main/assets/schema/sing-box.json")
-
+      - name: Fetch bundled route profiles and dashboard assets
+        run: |
+          set -euo pipefail
           ROUTES="app/src/main/assets/routeprofiles"
           rm -rf "$ROUTES" && mkdir -p "$ROUTES/profile"
           curl -fsSL --retry 3 -o "$ROUTES/srslist.h" https://raw.githubusercontent.com/throneproj/routeprofiles/rule-set/srslist.h
@@ -71,6 +95,16 @@ jobs:
           curl -fsSL --retry 3 https://codeload.github.com/SagerNet/sing-box-dashboard/tar.gz/refs/heads/gh-pages | tar -xz --strip-components=1 -C "$DASH"
           find "$DASH" -type f -name '.*' -delete
           python3 buildScript/dashboard_css.py "$DASH"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Run Unit Tests & Lint
         run: |

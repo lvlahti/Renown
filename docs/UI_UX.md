@@ -18,27 +18,27 @@ Renown ships all 5 bundled Throne Desktop themes from `src/ui/setting/ThemeManag
 
 Android 12+ **Monet Dynamic Color**, **AMOLED Pure Black overlay**, **Light/Dark/Auto-Battery**, and all legacy Material swatches remain available in **Settings → Appearance**.
 
-### 2. Independent Renown Branding
+### 2. Official Monochrome Renown Branding
 
-- **Crest**: Minimal geometric crown integrated with a sovereign shield & central signal diamond in burnished royal gold (`#F4D77B` → `#D4AF37` → `#A88222`) set against a deep midnight royal slate vignette (`#1E2D3D` → `#0D141C`).
-- **Assets**: Adaptive vector icon (`ic_renown_foreground`, `ic_renown_background`), Android 13+ themed monochrome icon (`ic_renown_monochrome`), monochrome status bar / Quick Settings tile icon (`ic_throne_tile`), branded splash screen (`launch_screen_renown`), legacy density PNGs (`mdpi`–`xxxhdpi`), and Android TV banner (`tv_banner.png`).
+- **Master Artwork**: Preserves the exact supplied circular monochrome troll-and-crown artwork (`branding/renown_logo_master.png`, SHA-256 documented in [BRANDING_AND_LICENSING.md](BRANDING_AND_LICENSING.md)) with zero recoloring, shadows, gradients, or decorative shields.
+- **Generated Assets** (`tools/generate_branding_assets.py`): Adaptive launcher foreground (`ic_renown_logo_foreground.png` sized inside the Android adaptive safe zone), pure white adaptive background (`ic_renown_background.xml`), Android 13+ Material You monochrome icon (`ic_renown_logo_monochrome.png`), round & legacy launcher icons (`mdpi`–`xxxhdpi`), monochrome notification & Quick Settings silhouette (`ic_renown_tile.xml`), light/dark splash screens (`launch_screen_renown.xml`), About page logo (`ic_renown_logo_about.png`), TV banner (`tv_banner.png`), and GitHub README artwork (`docs/assets/renown-logo.png`).
 
-### 3. Desktop-to-Mobile Interaction Mapping
+### 3. Throne Desktop Structural Recreation on Android
 
-| Throne Desktop Pattern | Renown Mobile Adaptation |
+| Throne Desktop Component | Renown v1.1.0 Native Android Implementation |
 | --- | --- |
-| 5-button Top Menu Bar (`Program`, `Settings`, `Groups`, `Routing`, `Tools`) | Compact AppBar + Navigation Drawer + horizontal **Home Quick-Control Strip** (`VPN/Proxy`, `Routing Profile`, `Direct/WARP`, `AdBlock`, `Switch Group`, `Command Palette`) |
-| Animated `StartStopButton` with mode ring | `ServiceButton` with mode-colored outer ring (**VPN Crimson `#9C1A1A`**, **Proxy Blue `#379BFF`**, **Connecting Amber `#FFB32C`**, **Idle Royal Gold `#D4AF37`**) |
-| Movable `QTabWidget` group tabs | `TabLayout` + `ViewPager2` + searchable **Quick Group Switcher** dialog (for users with many groups, solving #191) |
-| 7-column `ProfilesTableView` + right-click menu | Touch-friendly single-column (portrait) / multi-column (landscape/tablet) compact cards showing Protocol, Address, Name, color-coded Latency, Exit IP + Country + Service badges, Speed, Traffic, Pinned rows, Running highlight + long-press contextual menu & multi-select |
-| 4-tab Lower Panel (`Logs`, `Connections`, `Traffic Graph`, `Runtime Stats`) | Dedicated native mobile screens (`Logs`, `Connections`, `Live Graphs`, `Runtime Stats`, `Traffic History`) accessible via Navigation Drawer, Command Palette, and Bottom Status Bar long-press menu |
-| `CommandPalette` (`Ctrl+K`) | Searchable **Command Palette** dialog accessible in 1 tap from the Home Quick-Control Strip |
-| Bottom Status Bar (`Running`, `Inbound`, `Proxy/Direct Speed`) | `StatsBar` anchored with `ServiceButton` displaying real-time Proxy UL/DL speeds, Exit Country, connection status, tap-to-ping, and long-press diagnostics menu |
-| System Tray & Global Hotkeys | Android Quick Settings Tile, Home Screen Toggle & Status Widgets, dynamic App Shortcuts, customizable Notification action buttons |
+| 5-Menu Top Bar (`Program`, `Settings`, `Groups`, `Routing`, `Tools`) | Compact desktop menu bar (`DesktopMenuController`) in `layout_main.xml` (portrait), `layout-land/layout_main.xml` (single-row Windows ribbon), and `layout-sw600dp/layout_main.xml` (tablet) — no hidden drawer required |
+| Square `StartStopButton` with mode ring | Compact top-bar `DesktopStartStopButton` with mode ring (**VPN Crimson**, **Proxy Blue**, **Connecting Amber**, **Idle Muted**) — oversized Material FAB removed |
+| Mode & Routing Ribbon (`Tun`, `System Proxy`, `Routing`, `WARP`, `AdBlock`) | Compact rectangular controls for **Tun mode**, **Local proxy**, **1-tap Bypass Iran**, **Official Route Preset Picker**, **WARP**, and **AdBlock** |
+| Movable `QTabWidget` group tabs + `ProfilesTableView` | Group tabs + synchronized horizontal-scrolling **Multi-Column Server Table** (`Type`, `Name`, `Address`, `Port`, `Latency`, `Exit IP`, `Speed`, `Traffic`, `Status`) with clickable sortable headers, configurable columns, compact row mode, inline Funnel filter, alternating rows, `✓` active highlight, multi-select, long-press context menu, and expandable inline row details |
+| 4-Tab Lower Dock Panel (`Logs`, `Connections`, `Traffic Graph`, `Runtime Stats`) | Collapsible & drag-resizable **`DesktopMonitoringPanel`** directly below the server table with **Logs**, **Connections**, **Traffic Graph**, **Runtime Stats**, and **Traffic History** (real 5-minute Room v24 time-series chart) |
+| 5 Settings Dialogs (`Basic`, `Routing`, `Tun`, `Presets`, `Integration`) | Desktop-reorganized **`SettingsFragment`** workstation (`layout_settings_desktop.xml`, tablet two-pane `layout-sw600dp/layout_settings_desktop.xml`) with Qt `QGroupBox` section headers (`layout_preference_category.xml`) |
+| Bottom Status Bar (`Running`, `Inbound`, `Proxy/Direct Speed`) | Compact `layout_desktop_statusbar.xml` showing active profile, inbound `host:port`, real-time Proxy/Direct speeds, and tap-to-ping |
+| System Tray & Global Hotkeys | Android Quick Settings Tile (`ic_renown_tile`), Home Screen Widgets, dynamic App Shortcuts, Notification actions, and **Command Palette** |
 
 ### 4. Accessibility, Ergonomics & Platform Polish
 
-- Edge-to-edge system inset handling via `applyListInsets()` / `applyInsetPadding()` across all screens.
-- Portrait, landscape (with automatic side-by-side Test Panel on `>=600dp` wide windows), tablet, and Android TV D-pad support.
-- Full RTL layout mirroring (`android:supportsRtl="true"`) supporting Persian (`fa_IR`) and Arabic (`ar_SA`).
-- Explicit loading, empty, disconnected, and API-disabled states with actionable guidance on every screen.
+- Dedicated **Portrait**, **Landscape**, and **Tablet (`sw600dp`)** XML layouts — not merely stretched portrait views.
+- Edge-to-edge system inset handling across all screens and dialogs.
+- Full RTL layout mirroring (`android:supportsRtl="true"`) with complete **Persian (`fa`)** translations for all desktop menus, table columns, controls, monitoring tabs, and settings.
+- Explicit validation, loading, empty, disconnected, and error states — never silently falling back on incompatible raw desktop routes.

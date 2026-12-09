@@ -136,8 +136,8 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew :app:lintOssDebug --stacktrace
 
-      - name: Build Debug APKs (per-ABI + Universal)
-        run: ./gradlew :app:assembleOssDebug --stacktrace
+      - name: Build Debug & Instrumentation Test APKs (per-ABI + Universal)
+        run: ./gradlew :app:assembleOssDebug :app:assembleOssDebugAndroidTest --stacktrace
 
       - name: Build Signed Release APKs (when signing secrets configured)
         env:
@@ -155,11 +155,12 @@ jobs:
       - name: Generate SHA-256 Checksums
         run: |
           set -euo pipefail
-          mkdir -p dist-apks
+          mkdir -p dist-apks dist-androidtest
           cp app/build/outputs/apk/oss/debug/*.apk dist-apks/
           if ls app/build/outputs/apk/oss/release/*.apk >/dev/null 2>&1; then
             cp app/build/outputs/apk/oss/release/*.apk dist-apks/
           fi
+          cp app/build/outputs/apk/androidTest/oss/debug/*.apk dist-androidtest/
           (cd dist-apks && sha256sum *.apk > SHA256SUMS)
           cat dist-apks/SHA256SUMS
 
@@ -169,3 +170,69 @@ jobs:
           name: renown-apks-${{ github.sha }}
           path: dist-apks/
           retention-days: 30
+
+      - name: Upload Instrumentation Test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: renown-androidtest-${{ github.sha }}
+          path: dist-androidtest/
+          retention-days: 7
+
+  emulator-ui-tests:
+    name: Emulator UI Tests & Screenshots
+    needs: build-and-test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download Built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: renown-apks-${{ github.sha }}
+          path: dist-apks
+
+      - name: Download Instrumentation Test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: renown-androidtest-${{ github.sha }}
+          path: dist-androidtest
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Instrumentation Tests & Capture Screenshots on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            APP_APK=$(ls dist-apks/*-x86_64-debug.apk | head -n 1)
+            TEST_APK=$(ls dist-androidtest/*.apk | head -n 1)
+            echo "Installing $APP_APK and $TEST_APK"
+            adb install -r -g "$APP_APK"
+            adb install -r "$TEST_APK"
+            adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
+              com.lvlahti.renowndebug.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.log
+            grep -q "OK (" instrument.log
+            mkdir -p emulator-screenshots
+            adb pull /sdcard/Android/data/com.lvlahti.renowndebug/files/screenshots/. emulator-screenshots/
+            ls -la emulator-screenshots/
+            test $(ls -1 emulator-screenshots/*.png | wc -l) -ge 8
+
+      - name: Upload Emulator Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renown-screenshots-${{ github.sha }}
+          path: emulator-screenshots/
+          retention-days: 30
+

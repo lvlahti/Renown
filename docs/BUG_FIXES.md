@@ -135,5 +135,43 @@ This document records every upstream bug, security vulnerability, and reliabilit
   - Replaced `GlobalScope.launch` (`Dispatchers.Default`) Room query executor with `Dispatchers.IO.asExecutor()`.
   - Reduced `NativeInterface.checkDefaultInterfaceUpdate` retry stall and short-circuited when network capabilities vanish.
   - Closed `Process` streams and waited/destroyed the `logcat -c` subprocess in `LogcatFragment`.
-  - Fixed `MainActivity.changeState()` capturing `previousState` before overwriting `DataStore.serviceState` so `ServiceButton` transitions animate accurately.
+  - Fixed `MainActivity.changeState()` capturing `previousState` before overwriting `DataStore.serviceState`.
 - **Verification:** Compile and Lint verified.
+
+---
+
+## 14. Plaintext OTP Secrets on Disk (`renown_otp.json`) — v1.1.0
+
+- **Audit Finding:** In v1.0.0, `OtpStore` saved TOTP/HOTP secrets in plaintext private JSON (`filesDir/renown_otp.json`) without cryptographic encryption or inter-process locking.
+- **Affected Components:** `app/src/main/java/io/nekohasekai/sagernet/renown/otp/OtpStore.kt`
+- **Implemented Fix:** Upgraded `OtpStore` to Android Keystore-backed **AES-256-GCM** (`renown_otp.enc`) with random 12-byte IV per write, OS `FileChannel.lock()` cross-process safety, and automatic verified migration + zero-wipe deletion of legacy plaintext `renown_otp.json`.
+- **Verification:** `OtpStoreEncryptionTest` (JVM) + `RenownScreenshotTest.verifyKeystoreOtpPersistence` (real Android Keystore on API 34 emulator).
+
+---
+
+## 15. Screen-Off Tunnel Health Monitor Blind Spot & Unbounded Coroutine Scope — v1.1.0
+
+- **Audit Finding:** `TunnelHealthMonitor` skipped all probes while the screen was off, never cancelled its internal coroutine scope, and only performed a single soft reset level.
+- **Affected Components:** `TunnelHealthMonitor.kt`, `BaseService.kt`, `settings_general.xml`
+- **Implemented Fix:** Implemented adaptive power-aware background cadence when screen is off (3× base interval, clamped 180s–300s), escalating recovery (`SOFT_RESET` via `resetNetwork()` → `FULL_RECONNECT` via `SagerNet.reloadService()`), sliding-window circuit breaker (max 3 full reconnects per 15 minutes), immediate probe trigger on Doze wake (`triggerImmediateCheck()`), owned `CoroutineScope` properly cancelled in `stop()`, and exposed interval configuration in General Settings.
+- **Verification:** `TunnelHealthBackoffTest` (JVM unit & policy tests).
+
+---
+
+## 16. Silent Fallback on Incompatible Raw Desktop Routing Profiles — v1.1.0
+
+- **Audit Finding:** Selecting or executing a raw JSON routing profile imported from Throne Desktop previously fell back silently to a structured fallback profile without informing the user.
+- **Affected Components:** `RawRouteValidator.kt`, `ConfigGenerator.kt`, `RouteManager.kt`, `RouteFragment.kt`, `DesktopMenuController.kt`
+- **Implemented Fix:** Validated raw desktop JSON profiles explicitly against Android sing-box capabilities. Compatible raw profiles now execute directly via `ConfigGenerator.buildRawRouteSection()`. Incompatible raw profiles (referencing desktop-only `process_path`, `tls_spoof`, `preferred_by`, local rule-sets, or unknown outbounds) fail explicitly with human-readable diagnostics and require explicit user confirmation before switching to Default.
+- **Verification:** `OfficialRoutePresetsTest` (JVM tests covering valid compilation and invalid field rejection).
+
+---
+
+## 17. Theme Background Override & Service Lifecycle Leaks — v1.1.0
+
+- **Affected Components:** `values/themes.xml`, `ProxyInstance.kt`, `VpnService.kt`
+- **Implemented Fixes:**
+  - Fixed `Theme.SagerNet.ThroneQDark` and `Theme.SagerNet.ThroneBlackSoft` inheriting DayNight light window backgrounds when system Day mode was active.
+  - Cancelled `ProxyInstance.looperScope` during `close()` to prevent coroutine leaks across reconnects.
+  - Guarded `VpnService.onDestroy()` with `if (DataStore.vpnService === this) DataStore.vpnService = null` to prevent an old dying service from nulling a newly started instance.
+- **Verification:** Compile, Lint, and emulator verification.

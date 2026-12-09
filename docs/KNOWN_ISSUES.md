@@ -13,18 +13,19 @@ Renown strives for complete transparency about Android platform constraints and 
    - Android `VpnService` permits only a single active TUN interface per app; `tailscale` and secondary auxiliary OpenVPN/OpenConnect routing endpoints are not supported.
 4. **Raw-Socket TLS Spoof**:
    - Forged TCP packet crafting (`wrong-sequence`, `wrong-checksum`, etc.) requires `CAP_NET_RAW` / root privileges unavailable to unprivileged Android apps.
-5. **Raw Throne Desktop JSON Routing Profiles**:
-   - Desktop-authored raw JSON routing profiles are preserved intact in SQLite for lossless `.thrbackup` round-tripping with Throne Desktop, but cannot be edited or executed directly on Android (a clear notice is shown and the fallback structured profile is used).
+5. **Desktop-Only Fields in Raw Throne Desktop JSON Routing Profiles**:
+   - Compatible raw JSON routing profiles imported from Throne Desktop are now validated by `RawRouteValidator` and executed directly by `ConfigGenerator.buildRawRouteSection()`.
+   - Raw profiles that depend on desktop-only sing-box fields (`process_path`, `process_path_regex`, `tls_spoof`, `preferred_by`, or local `type: "local"` rule-sets) cannot execute on Android and now display an explicit diagnostic error requiring user confirmation before switching to Default — never silently falling back to direct traffic.
 
 ## Remaining Feature & Verification Gaps
 
-1. **Historical Time-Series Traffic Database**:
-   - `TrafficHistoryFragment` aggregates real cumulative per-profile and per-group traffic from `sager_net.db` (matching Desktop #2221 & Android #189), rather than maintaining a separate hourly/daily `throne_stats.db` time-bucket table.
-2. **Active Connections Process Icons & API Requirement**:
-   - `ConnectionsFragment` requires the local Core API (sing-box API or Clash API) to be enabled in **Settings → Core**; when disabled, it displays clear actionable instructions rather than fake data.
-3. **Upstream Front Proxy Stale Socket Behavior (#192)**:
+1. **Active Connections Process Icons & API Requirement**:
+   - The integrated monitoring panel's **Connections** tab and `ConnectionsFragment` require the local Core API (sing-box API or Clash API) to be enabled in **Settings → Basic → Core**; when disabled, clear actionable instructions are displayed rather than placeholder data.
+2. **Upstream Front Proxy Stale Socket Behavior (#192)**:
    - On Android, TCP/QUIC connections established by third-party apps *before* VPN startup may linger on the underlying cellular network until the app reconnects or Android Lockdown VPN is enabled. Enabling **Block connections without VPN** in Android VPN settings prevents pre-existing sockets from bypassing the tunnel.
-4. **Physical Device / Emulator Runtime Verification**:
-   - Automated JVM unit, regression, and security tests plus Android Lint and APK compilation are verified in this environment. Live on-device VPN tunneling, network handoffs, Huawei PowerGenie behavior (#187/#195), and UI instrumentation tests require an Android device or emulator and are marked unverified in [docs/TESTING.md](TESTING.md).
-5. **Release Signing Keystore**:
-   - No private release signing keystore is committed to the repository. Local and unconfigured CI builds produce installable, debug-signed APKs; configuring GitHub Secrets (`SIGNING_KEYSTORE_B64`, etc.) enables signed release builds automatically.
+3. **Physical Hardware & Live VPN Network Soak Verification**:
+   - Automated JVM tests (58 tests), Android Lint, APK builds, and Android Emulator UI/Keystore instrumentation tests (`RenownScreenshotTest` on API 34 KVM) are verified in GitHub Actions. Physical Huawei PowerGenie battery-saver behavior (#187/#195) and real-world ISP/cellular-to-Wi-Fi VPN tunnel handoff soak tests require physical Android hardware and cannot be fully emulated in CI.
+4. **Release Signing Keystore**:
+   - Production release signing secrets (`SIGNING_KEYSTORE_B64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`) are **not** currently configured in GitHub repository secrets, and no private signing keys are committed. CI and Release workflows therefore produce installable, debug-signed APKs (matching v1.0.0 signing compatibility); configuring those secrets automatically enables signed release builds.
+5. **Logo Third-Party Artwork / Trademark Permissions**:
+   - As documented in [docs/BRANDING_AND_LICENSING.md](BRANDING_AND_LICENSING.md), the user-supplied monochrome logo incorporates a recognizable internet meme face and the geometric Throne crown mark. Asset permissions for public commercial/store redistribution remain unresolved and should be reviewed by the repository owner prior to public store distribution.
