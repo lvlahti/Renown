@@ -4,11 +4,14 @@ import io.nekohasekai.sagernet.database.DataStore
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONException
+import java.io.IOException
+import java.net.Proxy
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * Local loopback REST client for sing-box / Clash API `/connections`,
+ * Local loopback REST client for the Clash API `/connections` (not the sing-box gRPC dashboard),
  * backing Renown's native Connections screen without requiring WebView overhead.
  */
 object CoreApiClient {
@@ -51,32 +54,55 @@ object CoreApiClient {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .callTimeout(5, TimeUnit.SECONDS)
             .connectTimeout(2, TimeUnit.SECONDS)
             .readTimeout(3, TimeUnit.SECONDS)
             .writeTimeout(2, TimeUnit.SECONDS)
             .build()
     }
 
-    /** Returns the active loopback API endpoint (port, secret), or null when both APIs are disabled. */
-    fun activeEndpoint(): Pair<Int, String>? {
-        if (DataStore.apiDashboardEnabled && DataStore.coreBoxApiPort > 0) {
-            return DataStore.coreBoxApiPort to DataStore.coreBoxApiSecret
-        }
-        val clashPort = DataStore.coreBoxClashApi
-        if (clashPort > 0) {
-            return clashPort to DataStore.coreBoxClashApiSecret
-        }
-        return null
-    }
+    /** The native sing-box dashboard speaks gRPC; /connections is a Clash REST endpoint only. */
+    fun activeEndpoint(): Pair<Int, String>? =
+        clashEndpoint(DataStore.coreBoxClashApi, DataStore.coreBoxClashApiSecret)
+
+    internal fun clashEndpoint(port: Int, secret: String): Pair<Int, String>? =
+        if (port in 1..65535) port to secret else null
 
     fun fetchConnections(): Snapshot? {
         val (port, secret) = activeEndpoint() ?: return null
-        val req = buildRequest("http://127.0.0.1:$port/connections", secret).get().build()
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return null
-            val body = resp.body?.string().orEmpty()
-            if (body.isBlank()) return Snapshot(0L, 0L, emptyList())
-            return parseConnectionsJson(body)
+        return fetchConnections(port, secret)
+    }
+
+    /** A missing, malformed or unavailable response is not an empty successful snapshot. */
+    internal fun fetchConnections(port: Int, secret: String): Snapshot? {
+        return try {
+            val req = buildRequest("http://127.0.0.1:$port/connections", secret).get().build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body ?: return null
+                if (body.contentType()?.subtype.equals("html", ignoreCase = true)) return null
+                parseResponse(body.string())
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    internal fun parseResponse(raw: String): Snapshot? {
+        return try {
+            val root = JSONObject(raw)
+            if (!root.has("connections") ||
+                (!root.isNull("connections") && root.optJSONArray("connections") == null)) {
+                return null
+            }
+            parseConnectionsJson(raw)
+        } catch (_: JSONException) {
+            null
         }
     }
 
@@ -141,7 +167,7 @@ object CoreApiClient {
     }
 
     private fun buildRequest(url: String, secret: String): Request.Builder {
-        val builder = Request.Builder().url(url)
+        val builder = Request.Builder().url(url).header("Accept", "application/json")
         if (secret.isNotBlank()) {
             builder.header("Authorization", "Bearer $secret")
         }

@@ -120,7 +120,7 @@ class ConnectionsFragment : ToolbarFragment(R.layout.layout_connections), Toolba
         }
         if (CoreApiClient.activeEndpoint() == null) {
             lastSnapshot = null
-            showEmptyState(R.string.connections_api_disabled)
+            showEmptyState(R.string.connections_clash_required)
             return
         }
         val snap = withContext(Dispatchers.IO) {
@@ -145,9 +145,9 @@ class ConnectionsFragment : ToolbarFragment(R.layout.layout_connections), Toolba
             if (!DataStore.serviceState.connected) {
                 showEmptyState(R.string.connections_not_running)
             } else if (CoreApiClient.activeEndpoint() == null) {
-                showEmptyState(R.string.connections_api_disabled)
+                showEmptyState(R.string.connections_clash_required)
             } else {
-                showEmptyState(R.string.connections_empty)
+                showEmptyState(R.string.connections_api_unavailable)
             }
             return
         }

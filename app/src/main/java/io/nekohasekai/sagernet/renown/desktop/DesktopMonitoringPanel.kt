@@ -411,14 +411,14 @@ class DesktopMonitoringPanel(
         }
         val endpoint = CoreApiClient.activeEndpoint()
         if (endpoint == null) {
-            connSummary.text = "Core API disabled"
-            connListText.text = activity.getString(R.string.connections_api_disabled)
+            connSummary.text = "Clash API disabled"
+            connListText.text = activity.getString(R.string.connections_clash_required)
             return
         }
         val snapshot = withContext(Dispatchers.IO) { CoreApiClient.fetchConnections() }
         if (snapshot == null) {
-            connSummary.text = "Waiting for Core API…"
-            connListText.text = "No response from http://127.0.0.1:${endpoint.first}"
+            connSummary.text = "Clash API unavailable"
+            connListText.text = activity.getString(R.string.connections_api_unavailable)
             return
         }
         val downStr = Formatter.formatShortFileSize(activity, snapshot.downloadTotal)
