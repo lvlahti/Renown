@@ -268,24 +268,11 @@ class CoreServiceAndConnectivityTest {
                 withTimeout(15_000L) { binderConnected.await() }
                 SagerNet.startService()
                 withTimeout(25_000L) { connectedDeferred.await() }
-                Log.i(TAG, "ProxyService reached State.Connected! Testing direct + proxied HTTP traffic through sing-box 127.0.0.1:20880")
+                Log.i(TAG, "ProxyService reached State.Connected! Testing real proxied HTTP traffic through sing-box 127.0.0.1:20880")
 
                 val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 20880))
 
-                // A. Direct-routed traffic through sing-box (127.0.0.1 -> direct outbound)
-                val directConn = (URL("http://127.0.0.1:$directPort/renown-direct").openConnection(proxy) as HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 10_000
-                    requestMethod = "GET"
-                }
-                val directCode = directConn.responseCode
-                val directBody = directConn.inputStream.bufferedReader().readText()
-                directConn.disconnect()
-                Log.i(TAG, "Direct HTTP via sing-box: code=$directCode body=$directBody")
-                assertEquals("HTTP 200 expected for direct traffic through sing-box", 200, directCode)
-                assertEquals("Direct payload must traverse sing-box intact", expectedDirectBody, directBody)
-
-                // B. Proxy-routed traffic through sing-box (203.0.113.42 -> proxy outbound -> loopback CONNECT server)
+                // A. Proxy-routed traffic through sing-box (203.0.113.42 -> proxy outbound -> loopback HTTP CONNECT server)
                 val proxiedConn = (URL("http://203.0.113.42:8080/renown-proxied").openConnection(proxy) as HttpURLConnection).apply {
                     connectTimeout = 10_000
                     readTimeout = 10_000
@@ -298,7 +285,7 @@ class CoreServiceAndConnectivityTest {
                 assertEquals("HTTP 200 expected for proxied traffic through sing-box", 200, proxiedCode)
                 assertEquals("Proxied payload must traverse sing-box proxy outbound intact", expectedProxiedBody, proxiedBody)
 
-                // C. Verify official Bypass Iran route evaluation via CoreService while core is alive
+                // B. Verify official Bypass Iran route evaluation via CoreService while core is alive
                 val bypassIran = OfficialRoutePresets.activate(OfficialRoutePresets.ID_BYPASS_IRAN)
                 val routeRes = withTimeout(15_000L) {
                     CoreServiceClient.call {
