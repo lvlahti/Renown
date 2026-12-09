@@ -22,6 +22,8 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.outbound.types.Direct
 import io.nekohasekai.sagernet.renown.route.OfficialRoutePresets
+import io.nekohasekai.sagernet.renown.desktop.ServerTableConfig
+import io.nekohasekai.sagernet.renown.desktop.DesktopMonitoringPanel
 import io.nekohasekai.sagernet.ui.MainActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -60,6 +62,10 @@ class VpnConsentTest {
         DataStore.selectedProxy = directProfile.id
         DataStore.serviceMode = Key.MODE_VPN
         DataStore.serviceError = ""
+        // Reproduce the reported startup state: Dashboard on, Clash off, Connections tab selected.
+        DataStore.coreBoxClashApi = -9090
+        DataStore.configurationStore.putBoolean(ServerTableConfig.KEY_PANEL_VISIBLE, true)
+        DataStore.configurationStore.putInt(ServerTableConfig.KEY_PANEL_TAB, DesktopMonitoringPanel.TAB_CONNECTIONS)
         context.getSharedPreferences("first_start", Context.MODE_PRIVATE)
             .edit().putBoolean("prompts_shown", true).commit()
 
@@ -77,6 +83,8 @@ class VpnConsentTest {
                 pressSystemButton(systemPackage, "button1")
                 assertConnected()
                 assertNull("Accept must grant Android VPN consent", VpnService.prepare(context))
+                assertTrue("Connections monitor must report disabled Clash without crashing",
+                    device.wait(Until.hasObject(By.res(context.packageName, "monitor_conn_summary").text("Clash API disabled")), 10_000))
 
                 pressConnect()
                 await("VPN disconnect") { DataStore.serviceState == BaseService.State.Stopped && !vpnNetworkPresent() }

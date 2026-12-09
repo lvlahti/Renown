@@ -57,6 +57,14 @@ class CoreApiClientTest {
     }
 
     @Test
+    fun connectionIdsCannotTurnSingleDeleteIntoOtherRequests() {
+        assertTrue(CoreApiClient.validConnectionId("conn-1"))
+        for (id in listOf("", ".", "..", "../connections", "foo/bar", "foo?x=1", "%2f", "a#b")) {
+            org.junit.Assert.assertFalse(CoreApiClient.validConnectionId(id))
+        }
+    }
+
+    @Test
     fun onlyEnabledClashEndpointIsUsed() {
         assertNull(CoreApiClient.clashEndpoint(-9090, "secret"))
         assertNull(CoreApiClient.clashEndpoint(0, "secret"))

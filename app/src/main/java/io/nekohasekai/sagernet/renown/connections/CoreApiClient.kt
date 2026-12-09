@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit
  * backing Renown's native Connections screen without requiring WebView overhead.
  */
 object CoreApiClient {
+    private const val MAX_SNAPSHOT_BYTES = 4L * 1024 * 1024
+    private val connectionIdPattern = Regex("[A-Za-z0-9_-]{1,128}")
+    internal fun validConnectionId(id: String) = connectionIdPattern.matches(id)
 
     data class ActiveConnection(
         val id: String,
@@ -84,7 +87,10 @@ object CoreApiClient {
                 if (!resp.isSuccessful) return null
                 val body = resp.body ?: return null
                 if (body.contentType()?.subtype.equals("html", ignoreCase = true)) return null
-                parseResponse(body.string())
+                if (body.contentLength() > MAX_SNAPSHOT_BYTES) return null
+                val source = body.source()
+                if (source.request(MAX_SNAPSHOT_BYTES + 1)) return null
+                parseResponse(source.readUtf8())
             }
         } catch (_: IOException) {
             null
@@ -108,16 +114,17 @@ object CoreApiClient {
 
     fun closeConnection(id: String): Boolean {
         val (port, secret) = activeEndpoint() ?: return false
-        val req = buildRequest("http://127.0.0.1:$port/connections/$id", secret).delete().build()
+        if (!validConnectionId(id)) return false
         return runCatching {
+            val req = buildRequest("http://127.0.0.1:$port/connections/$id", secret).delete().build()
             client.newCall(req).execute().use { it.isSuccessful || it.code == 204 }
         }.getOrDefault(false)
     }
 
     fun closeAllConnections(): Boolean {
         val (port, secret) = activeEndpoint() ?: return false
-        val req = buildRequest("http://127.0.0.1:$port/connections", secret).delete().build()
         return runCatching {
+            val req = buildRequest("http://127.0.0.1:$port/connections", secret).delete().build()
             client.newCall(req).execute().use { it.isSuccessful || it.code == 204 }
         }.getOrDefault(false)
     }

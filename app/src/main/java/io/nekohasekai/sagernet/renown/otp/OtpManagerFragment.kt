@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ui.ToolbarFragment
 import io.nekohasekai.sagernet.widget.applyListInsets
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -83,7 +84,14 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
     private fun reloadAccounts() {
         val ctx = context ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) { OtpStore.load(ctx) }
+            val loaded = try {
+                withContext(Dispatchers.IO) { OtpStore.load(ctx) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                snackbar(R.string.otp_store_error).show()
+                return@launch
+            }
             adapter.submit(loaded)
             emptyView.isVisible = loaded.isEmpty()
             recycler.isVisible = loaded.isNotEmpty()
@@ -153,7 +161,14 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
                     period = period,
                 )
                 viewLifecycleOwner.lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { OtpStore.add(ctx, entry) }
+                    try {
+                        withContext(Dispatchers.IO) { OtpStore.add(ctx, entry) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbar(R.string.otp_store_error).show()
+                        return@launch
+                    }
                     reloadAccounts()
                 }
             }
@@ -187,7 +202,14 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
                     return@setPositiveButton
                 }
                 viewLifecycleOwner.lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { OtpStore.add(ctx, parsed) }
+                    try {
+                        withContext(Dispatchers.IO) { OtpStore.add(ctx, parsed) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbar(R.string.otp_store_error).show()
+                        return@launch
+                    }
                     reloadAccounts()
                 }
             }
@@ -202,7 +224,14 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
             .setMessage(getString(R.string.otp_delete_confirm, account.name))
             .setPositiveButton(R.string.delete) { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { OtpStore.delete(ctx, account.id) }
+                    try {
+                        withContext(Dispatchers.IO) { OtpStore.delete(ctx, account.id) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbar(R.string.otp_store_error).show()
+                        return@launch
+                    }
                     reloadAccounts()
                 }
             }
@@ -275,7 +304,14 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
                     if (account.type == TotpGenerator.Type.HOTP) {
                         val ctx = itemView.context
                         viewLifecycleOwner.lifecycleScope.launch {
-                            withContext(Dispatchers.IO) { OtpStore.incrementCounter(ctx, account.id) }
+                            try {
+                        withContext(Dispatchers.IO) { OtpStore.incrementCounter(ctx, account.id) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbar(R.string.otp_store_error).show()
+                        return@launch
+                    }
                             reloadAccounts()
                         }
                     }

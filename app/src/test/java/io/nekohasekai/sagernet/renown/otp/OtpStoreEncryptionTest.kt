@@ -118,6 +118,12 @@ class OtpStoreEncryptionTest {
 
             // AEAD verification fails cleanly rather than returning corrupted secret data
             assertTrue(engine.load().isEmpty())
+            // An unreadable store must not be treated as a fresh empty account list on mutation.
+            org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+                engine.add(TotpGenerator.OtpAccount(id = "new", name = "New", secret = "JBSWY3DPEHPK3PXP"))
+            }
+            org.junit.Assert.assertThrows(IllegalStateException::class.java) { engine.save(emptyList()) }
+            assertEquals(tampered, encFile.readText(Charsets.UTF_8))
         } finally {
             dir.deleteRecursively()
         }
