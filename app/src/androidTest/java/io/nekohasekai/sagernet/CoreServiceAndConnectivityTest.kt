@@ -17,7 +17,6 @@ import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.group.SubscriptionClient
-import io.nekohasekai.sagernet.outbound.types.Direct
 import io.nekohasekai.sagernet.renown.route.OfficialRoutePresets
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -143,30 +142,16 @@ class CoreServiceAndConnectivityTest {
         runBlocking {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val group = GroupRepo.all().firstOrNull() ?: GroupRepo.add(ProxyGroup(name = "Default"))
-            val directProfile = ProfileManager.createProfile(group.id, Direct().apply {
-                name = "CI-Direct-Traffic-Test"
-            })
 
-            // Activate Default routing preset and switch to Local Proxy mode so we can test real
-            // end-to-end TCP/HTTP traffic through sing-box without needing interactive VPN consent UI.
-            val defaultRoute = OfficialRoutePresets.activate(OfficialRoutePresets.ID_DEFAULT)
-            DataStore.currentRouteId = defaultRoute.id
-            DataStore.selectedProxy = directProfile.id
-            DataStore.serviceMode = Key.MODE_PROXY
-            DataStore.inboundAddress = "127.0.0.1"
-            DataStore.inboundSocksPort = 20880
-            DataStore.inboundAuth = false
-            DataStore.disableMixedInbound = false
-
-            // Spin up a real local HTTP server to receive proxied traffic through sing-box
-            val expectedBody = "RENOWN-CORE-TRAFFIC-OK-110"
+            // 1. Spin up a real local HTTP server for direct-routed traffic (127.0.0.1 -> direct)
+            val expectedDirectBody = "RENOWN-DIRECT-TRAFFIC-OK-110"
             val serverRunning = AtomicBoolean(true)
-            val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
-            val serverPort = server.localPort
-            val serverThread = thread(isDaemon = true, name = "ci-http-target") {
+            val directServer = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+            val directPort = directServer.localPort
+            val directThread = thread(isDaemon = true, name = "ci-direct-target") {
                 while (serverRunning.get()) {
                     try {
-                        val sock = server.accept()
+                        val sock = directServer.accept()
                         sock.use { client ->
                             client.soTimeout = 3000
                             val reader = BufferedReader(InputStreamReader(client.getInputStream()))
@@ -178,9 +163,9 @@ class CoreServiceAndConnectivityTest {
                             writer.write(
                                 "HTTP/1.1 200 OK\r\n" +
                                     "Content-Type: text/plain\r\n" +
-                                    "Content-Length: ${expectedBody.length}\r\n" +
+                                    "Content-Length: ${expectedDirectBody.length}\r\n" +
                                     "Connection: close\r\n\r\n" +
-                                    expectedBody
+                                    expectedDirectBody
                             )
                             writer.flush()
                         }
@@ -189,6 +174,68 @@ class CoreServiceAndConnectivityTest {
                     }
                 }
             }
+
+            // 2. Spin up a real loopback HTTP CONNECT upstream proxy so sing-box's `proxy` outbound
+            //    handles real proxied traffic for a non-private destination (203.0.113.42:8080).
+            val expectedProxiedBody = "RENOWN-PROXIED-TRAFFIC-OK-110"
+            val upstreamProxy = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+            val upstreamProxyPort = upstreamProxy.localPort
+            val upstreamThread = thread(isDaemon = true, name = "ci-upstream-http-proxy") {
+                while (serverRunning.get()) {
+                    try {
+                        val sock = upstreamProxy.accept()
+                        sock.use { client ->
+                            client.soTimeout = 5000
+                            val reader = BufferedReader(InputStreamReader(client.getInputStream()))
+                            val firstLine = reader.readLine() ?: return@use
+                            while (true) {
+                                val line = reader.readLine() ?: break
+                                if (line.isEmpty()) break
+                            }
+                            val writer = OutputStreamWriter(client.getOutputStream())
+                            if (firstLine.startsWith("CONNECT ", ignoreCase = true)) {
+                                writer.write("HTTP/1.1 200 Connection Established\r\n\r\n")
+                                writer.flush()
+                                // Read the tunneled HTTP GET inside the CONNECT stream
+                                while (true) {
+                                    val inner = reader.readLine() ?: break
+                                    if (inner.isEmpty()) break
+                                }
+                            }
+                            writer.write(
+                                "HTTP/1.1 200 OK\r\n" +
+                                    "Content-Type: text/plain\r\n" +
+                                    "Content-Length: ${expectedProxiedBody.length}\r\n" +
+                                    "Connection: close\r\n\r\n" +
+                                    expectedProxiedBody
+                            )
+                            writer.flush()
+                        }
+                    } catch (_: Exception) {
+                        if (!serverRunning.get()) break
+                    }
+                }
+            }
+
+            val proxyProfile = ProfileManager.createProfile(
+                group.id,
+                io.nekohasekai.sagernet.outbound.types.Http().apply {
+                    name = "CI-Loopback-HTTP-Proxy"
+                    server = "127.0.0.1"
+                    serverPort = upstreamProxyPort
+                },
+            )
+
+            // Activate Default routing preset and switch to Local Proxy mode to test real
+            // end-to-end TCP/HTTP traffic through sing-box without interactive VPN consent UI.
+            val defaultRoute = OfficialRoutePresets.activate(OfficialRoutePresets.ID_DEFAULT)
+            DataStore.currentRouteId = defaultRoute.id
+            DataStore.selectedProxy = proxyProfile.id
+            DataStore.serviceMode = Key.MODE_PROXY
+            DataStore.inboundAddress = "127.0.0.1"
+            DataStore.inboundSocksPort = 20880
+            DataStore.inboundAuth = false
+            DataStore.disableMixedInbound = false
 
             val connectedDeferred = CompletableDeferred<Unit>()
             val stoppedDeferred = CompletableDeferred<Unit>()
@@ -202,6 +249,9 @@ class CoreServiceAndConnectivityTest {
                     if (!msg.isNullOrBlank()) lastError = msg
                     if (state == BaseService.State.Connected && !connectedDeferred.isCompleted) {
                         connectedDeferred.complete(Unit)
+                    }
+                    if (state == BaseService.State.Stopped && !connectedDeferred.isCompleted && !msg.isNullOrBlank()) {
+                        connectedDeferred.completeExceptionally(AssertionError("ProxyService failed to start: $msg"))
                     }
                     if (state == BaseService.State.Stopped && connectedDeferred.isCompleted && !stoppedDeferred.isCompleted) {
                         stoppedDeferred.complete(Unit)
@@ -218,23 +268,37 @@ class CoreServiceAndConnectivityTest {
                 withTimeout(15_000L) { binderConnected.await() }
                 SagerNet.startService()
                 withTimeout(25_000L) { connectedDeferred.await() }
-                Log.i(TAG, "ProxyService reached State.Connected! Sending real HTTP request through 127.0.0.1:20880 -> 127.0.0.1:$serverPort")
+                Log.i(TAG, "ProxyService reached State.Connected! Testing direct + proxied HTTP traffic through sing-box 127.0.0.1:20880")
 
                 val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 20880))
-                val url = URL("http://127.0.0.1:$serverPort/renown-verify")
-                val conn = (url.openConnection(proxy) as HttpURLConnection).apply {
+
+                // A. Direct-routed traffic through sing-box (127.0.0.1 -> direct outbound)
+                val directConn = (URL("http://127.0.0.1:$directPort/renown-direct").openConnection(proxy) as HttpURLConnection).apply {
                     connectTimeout = 10_000
                     readTimeout = 10_000
                     requestMethod = "GET"
                 }
-                val code = conn.responseCode
-                val body = conn.inputStream.bufferedReader().readText()
-                conn.disconnect()
-                Log.i(TAG, "Proxied HTTP response: code=$code body=$body")
-                assertEquals("HTTP 200 expected through sing-box proxy", 200, code)
-                assertEquals("Payload must traverse sing-box intact", expectedBody, body)
+                val directCode = directConn.responseCode
+                val directBody = directConn.inputStream.bufferedReader().readText()
+                directConn.disconnect()
+                Log.i(TAG, "Direct HTTP via sing-box: code=$directCode body=$directBody")
+                assertEquals("HTTP 200 expected for direct traffic through sing-box", 200, directCode)
+                assertEquals("Direct payload must traverse sing-box intact", expectedDirectBody, directBody)
 
-                // Verify official Bypass Iran route evaluation via CoreService while core is alive
+                // B. Proxy-routed traffic through sing-box (203.0.113.42 -> proxy outbound -> loopback CONNECT server)
+                val proxiedConn = (URL("http://203.0.113.42:8080/renown-proxied").openConnection(proxy) as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    requestMethod = "GET"
+                }
+                val proxiedCode = proxiedConn.responseCode
+                val proxiedBody = proxiedConn.inputStream.bufferedReader().readText()
+                proxiedConn.disconnect()
+                Log.i(TAG, "Proxied HTTP via sing-box outbound: code=$proxiedCode body=$proxiedBody")
+                assertEquals("HTTP 200 expected for proxied traffic through sing-box", 200, proxiedCode)
+                assertEquals("Proxied payload must traverse sing-box proxy outbound intact", expectedProxiedBody, proxiedBody)
+
+                // C. Verify official Bypass Iran route evaluation via CoreService while core is alive
                 val bypassIran = OfficialRoutePresets.activate(OfficialRoutePresets.ID_BYPASS_IRAN)
                 val routeRes = withTimeout(15_000L) {
                     CoreServiceClient.call {
@@ -250,8 +314,10 @@ class CoreServiceAndConnectivityTest {
                 assertEquals("No runtime service error expected", null, lastError)
             } finally {
                 serverRunning.set(false)
-                runCatching { server.close() }
-                serverThread.interrupt()
+                runCatching { directServer.close() }
+                runCatching { upstreamProxy.close() }
+                directThread.interrupt()
+                upstreamThread.interrupt()
                 runCatching { SagerNet.stopService() }
                 runCatching { connection.disconnect(context) }
                 DataStore.serviceMode = Key.MODE_VPN
