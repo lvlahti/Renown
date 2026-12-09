@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.bg.VpnAuthRuntime
@@ -12,6 +13,8 @@ import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
 import io.nekohasekai.sagernet.renown.health.TunnelHealthMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import moe.matsuri.nb4a.utils.LogRedactor
 
@@ -25,7 +28,14 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     var looper: TrafficLooper? = null
 
     @Volatile
+    private var looperScope: CoroutineScope? = null
+
+    @Volatile
     private var healthMonitor: TunnelHealthMonitor? = null
+
+    fun triggerHealthCheck() {
+        healthMonitor?.triggerImmediateCheck()
+    }
 
     /**
      * Outbound tag -> the profiles whose traffic it carries: the `proxy` exit accounts for the started profile. An
@@ -72,9 +82,18 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         AutoSelectorRuntime.onStarted(this)
         VpnAuthRuntime.onStarted(this)
         // Set before launch returns, on the thread close runs on: a close right after the start always finds it.
-        looper = service?.let { TrafficLooper(it.data, CoroutineScope(Dispatchers.Default)) }
+        looper = service?.let {
+            val sc = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            looperScope = sc
+            TrafficLooper(it.data, sc)
+        }
         looper?.start()
-        healthMonitor = service?.let { TunnelHealthMonitor(it.data).apply { start() } }
+        healthMonitor = service?.let {
+            TunnelHealthMonitor(
+                data = it.data,
+                onFullReconnect = { SagerNet.reloadService() },
+            ).apply { start() }
+        }
     }
 
     override fun close() {
@@ -113,6 +132,8 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
                 looper?.stop()
                 looper = null
             }
+            looperScope?.cancel()
+            looperScope = null
         } catch (error: Throwable) {
             if (closeError == null) {
                 closeError = error

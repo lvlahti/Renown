@@ -62,9 +62,13 @@ object RouteQuickSwitch {
     }
 
     /** route_switched, followed by why the running profile did not follow when a group [kept] its own. */
-    fun switchedMessage(fragment: Fragment, name: CharSequence, kept: String?): String {
-        val switched = fragment.getString(R.string.route_switched, name)
-        return if (kept == null) switched else switched + "\n" + fragment.getString(R.string.route_group_keeps_own, kept)
+    fun switchedMessage(fragment: Fragment, name: CharSequence, kept: String?): String =
+        switchedMessage(fragment.requireContext(), name, kept)
+
+    /** Context overload of [switchedMessage] for Activity-level desktop menu switching. */
+    fun switchedMessage(context: android.content.Context, name: CharSequence, kept: String?): String {
+        val switched = context.getString(R.string.route_switched, name)
+        return if (kept == null) switched else switched + "\n" + context.getString(R.string.route_group_keeps_own, kept)
     }
 
     /**

@@ -169,8 +169,31 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
     private fun select(profile: RouteProfile) {
         if (profile.is_raw) {
-            snackbar(R.string.route_raw_not_usable).show()
-            return
+            val validation = io.nekohasekai.sagernet.renown.route.RawRouteValidator.validate(
+                rawJson = profile.raw_route,
+                defaultFinalTag = io.nekohasekai.sagernet.route.OutboundIds.toName(profile.default_outbound_id),
+                catalog = RouteManager.catalog(),
+                rulesetMirror = DataStore.rulesetMirror,
+            )
+            if (validation is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Incompatible) {
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(profile.name.ifBlank { getString(R.string.menu_route) })
+                    .setMessage(validation.summary(profile.name))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton(R.string.route_raw_view) { _, _ -> edit(profile.id) }
+                    .setNegativeButton("Switch to Default (Proxy)") { _, _ ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val def = io.nekohasekai.sagernet.renown.route.OfficialRoutePresets.activate(
+                                io.nekohasekai.sagernet.renown.route.OfficialRoutePresets.ID_DEFAULT
+                            )
+                            adapter.setCurrent(def.id)
+                            RouteQuickSwitch.switchTo(def.id)
+                            snackbar("Switched to Default (Proxy)").show()
+                        }
+                    }
+                    .show()
+                return
+            }
         }
         if (profile.id == adapter.currentId) return
         adapter.setCurrent(profile.id)

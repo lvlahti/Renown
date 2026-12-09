@@ -163,6 +163,7 @@ class BaseService {
                     if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
                         box.resetNetwork()
                     }
+                    proxy?.triggerHealthCheck()
                 }
             }
         }

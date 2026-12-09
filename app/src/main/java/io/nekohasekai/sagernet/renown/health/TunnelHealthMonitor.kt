@@ -9,52 +9,114 @@ import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Automatic VPN Tunnel Health Monitoring and Recovery (upstream ThroneForAndroid issue #184).
+ * Automatic VPN Tunnel Health Monitoring and Recovery (upstream ThroneForAndroid #184).
  *
- * Periodically verifies active tunnel reachability while the screen is on and resets stale upstream
- * connections on consecutive failures with bounded exponential backoff so it never enters an
- * uncontrolled reconnection loop or drains battery during Doze.
+ * v1.1 improvements:
+ * - Continues monitoring when the display is off using a power-aware relaxed background cadence
+ *   (3x base interval, clamped 180s–300s) instead of blindly skipping all screen-off checks.
+ * - Escalating recovery: soft `resetNetwork()` first; if soft reset fails to restore connectivity,
+ *   escalates to a full tunnel reconnect protected by a sliding-window circuit breaker so offline
+ *   networks never trigger uncontrolled reconnection loops or drain battery.
+ * - Owns and cleanly cancels its CoroutineScope on `stop()`.
  */
 class TunnelHealthMonitor(
     private val data: BaseService.Data,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val onFullReconnect: () -> Unit = { SagerNet.reloadService() },
+    externalScope: CoroutineScope? = null,
 ) {
 
-    /** Pure state machine for consecutive failure tracking and exponential recovery cooldowns. */
+    enum class RecoveryAction {
+        NONE,
+        RESET_NETWORK,
+        FULL_RECONNECT,
+    }
+
+    data class RecoveryDecision(
+        val action: RecoveryAction,
+        val nextDelayMs: Long,
+    )
+
+    /**
+     * Pure deterministic state machine for adaptive cadence, escalating recovery,
+     * and circuit-breaker backoff. Fully testable on JVM without Android framework mocks.
+     */
     class BackoffPolicy(
         private val baseIntervalMs: Long = DEFAULT_INTERVAL_MS,
         private val maxIntervalMs: Long = MAX_INTERVAL_MS,
         private val failureThreshold: Int = FAILURE_THRESHOLD,
+        private val maxFullReconnectsPerWindow: Int = MAX_FULL_RECONNECTS_PER_WINDOW,
+        private val circuitWindowMs: Long = CIRCUIT_WINDOW_MS,
     ) {
         var consecutiveFailures: Int = 0
             private set
         var recoveryCount: Int = 0
             private set
+        private var softResetAttemptedSinceLastSuccess: Boolean = false
+        private val fullReconnectTimestamps = ArrayDeque<Long>()
 
-        fun onProbeSuccess(): Long {
-            consecutiveFailures = 0
-            recoveryCount = 0
-            return baseIntervalMs
+        /** Interval to wait before the next healthy probe, adapting to screen interactive state. */
+        fun healthyIntervalMs(screenInteractive: Boolean): Long {
+            if (screenInteractive) return baseIntervalMs
+            return (baseIntervalMs * BACKGROUND_INTERVAL_MULTIPLIER)
+                .coerceIn(MIN_BACKGROUND_INTERVAL_MS, MAX_BACKGROUND_INTERVAL_MS)
         }
 
-        /** Returns Pair(shouldRecoverNow, nextDelayMs). */
+        fun onProbeSuccess(screenInteractive: Boolean = true): Long {
+            consecutiveFailures = 0
+            recoveryCount = 0
+            softResetAttemptedSinceLastSuccess = false
+            return healthyIntervalMs(screenInteractive)
+        }
+
+        /** Backwards-compatible helper preserved for existing tests. */
         fun onProbeFailure(): Pair<Boolean, Long> {
+            val d = onProbeFailureDecision(nowMs = System.currentTimeMillis(), screenInteractive = true)
+            return (d.action != RecoveryAction.NONE) to d.nextDelayMs
+        }
+
+        fun onProbeFailureDecision(
+            nowMs: Long,
+            screenInteractive: Boolean = true,
+        ): RecoveryDecision {
             consecutiveFailures++
-            return if (consecutiveFailures >= failureThreshold) {
-                consecutiveFailures = 0
-                recoveryCount++
-                val shift = (recoveryCount - 1).coerceAtMost(4)
-                val nextDelay = (baseIntervalMs shl shift).coerceAtMost(maxIntervalMs)
-                true to nextDelay
-            } else {
-                // Quick confirmation probe after 10 seconds before triggering recovery.
-                false to CONFIRM_RETRY_MS
+            if (consecutiveFailures < failureThreshold) {
+                return RecoveryDecision(RecoveryAction.NONE, CONFIRM_RETRY_MS)
             }
+
+            consecutiveFailures = 0
+            recoveryCount++
+            val shift = (recoveryCount - 1).coerceAtMost(4)
+            val baseForMode = healthyIntervalMs(screenInteractive)
+            val nextDelay = (baseForMode shl shift).coerceAtMost(maxIntervalMs)
+
+            // Prune circuit-breaker window
+            while (fullReconnectTimestamps.isNotEmpty() && nowMs - fullReconnectTimestamps.first() > circuitWindowMs) {
+                fullReconnectTimestamps.removeFirst()
+            }
+
+            val action = if (!softResetAttemptedSinceLastSuccess) {
+                softResetAttemptedSinceLastSuccess = true
+                RecoveryAction.RESET_NETWORK
+            } else if (fullReconnectTimestamps.size < maxFullReconnectsPerWindow) {
+                fullReconnectTimestamps.addLast(nowMs)
+                // Reset soft-reset flag so next cycle tries soft reset again before another full reconnect.
+                softResetAttemptedSinceLastSuccess = false
+                RecoveryAction.FULL_RECONNECT
+            } else {
+                // Circuit breaker tripped: fall back to low-cost resetNetwork with capped backoff.
+                RecoveryAction.RESET_NETWORK
+            }
+
+            return RecoveryDecision(action, nextDelay)
         }
     }
 
@@ -64,37 +126,54 @@ class TunnelHealthMonitor(
         const val DEFAULT_INTERVAL_SEC = 60
         const val MIN_INTERVAL_SEC = 30
         const val DEFAULT_INTERVAL_MS = DEFAULT_INTERVAL_SEC * 1000L
-        const val MAX_INTERVAL_MS = 10 * 60 * 1000L
+        const val BACKGROUND_INTERVAL_MULTIPLIER = 3L
+        const val MIN_BACKGROUND_INTERVAL_MS = 180_000L
+        const val MAX_BACKGROUND_INTERVAL_MS = 300_000L
+        const val MAX_INTERVAL_MS = 15 * 60 * 1000L
         const val CONFIRM_RETRY_MS = 10_000L
         const val FAILURE_THRESHOLD = 2
+        const val MAX_FULL_RECONNECTS_PER_WINDOW = 3
+        const val CIRCUIT_WINDOW_MS = 15 * 60 * 1000L
 
         fun isEnabled(): Boolean = DataStore.configurationStore.getBoolean(KEY_ENABLED, false)
 
-        fun intervalSeconds(): Int =
-            DataStore.configurationStore.getInt(KEY_INTERVAL_SEC, DEFAULT_INTERVAL_SEC)
-                .coerceIn(MIN_INTERVAL_SEC, 600)
+        fun intervalSeconds(): Int {
+            val raw = DataStore.configurationStore.getString(KEY_INTERVAL_SEC, null)?.trim()?.toIntOrNull()
+                ?: DataStore.configurationStore.getInt(KEY_INTERVAL_SEC, DEFAULT_INTERVAL_SEC)
+            return raw.coerceIn(MIN_INTERVAL_SEC, 600)
+        }
     }
 
+    private val ownsScope = externalScope == null
+    private val scope: CoroutineScope = externalScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val wakeSignal = Channel<Unit>(Channel.CONFLATED)
     private var job: Job? = null
 
+    /** Request an immediate probe (e.g. after Doze exit or Wi-Fi <-> Mobile transition). */
+    fun triggerImmediateCheck() {
+        wakeSignal.trySend(Unit)
+    }
+
     fun start() {
-        stop()
+        job?.cancel()
         if (!isEnabled()) return
         val baseMs = intervalSeconds() * 1000L
         val policy = BackoffPolicy(baseIntervalMs = baseMs)
         job = scope.launch {
             var nextDelay = baseMs
             while (isActive) {
-                delay(nextDelay)
-                if (!isEnabled()) break
-                if (data.state != BaseService.State.Connected) continue
-                // Never waste battery or trigger false positives while screen is off / Doze.
-                if (!SagerNet.power.isInteractive) {
+                withTimeoutOrNull(nextDelay) {
+                    wakeSignal.receive()
+                }
+                if (!isActive || !isEnabled()) break
+                if (data.state != BaseService.State.Connected) {
                     nextDelay = baseMs
                     continue
                 }
+                val interactive = runCatching { SagerNet.power.isInteractive }.getOrDefault(true)
                 val proxy = data.proxy ?: continue
                 if (!proxy.isInitialized()) continue
+
                 val ok = runCatching {
                     val latency = urlTestCurrent(
                         proxy.box,
@@ -107,14 +186,26 @@ class TunnelHealthMonitor(
                 }.getOrDefault(false)
 
                 if (ok) {
-                    nextDelay = policy.onProbeSuccess()
+                    nextDelay = policy.onProbeSuccess(screenInteractive = interactive)
                 } else {
-                    val (recover, delayMs) = policy.onProbeFailure()
-                    nextDelay = delayMs
-                    if (recover) {
-                        Logs.w("TunnelHealthMonitor: consecutive probes failed; resetting upstream connections")
-                        runCatching { proxy.boxOrNull?.resetNetwork() }
-                            .onFailure { Logs.w("TunnelHealthMonitor resetNetwork failed", it) }
+                    val decision = policy.onProbeFailureDecision(
+                        nowMs = System.currentTimeMillis(),
+                        screenInteractive = interactive,
+                    )
+                    nextDelay = decision.nextDelayMs
+                    when (decision.action) {
+                        RecoveryAction.NONE -> Unit
+                        RecoveryAction.RESET_NETWORK -> {
+                            Logs.w("TunnelHealthMonitor: consecutive probes failed (interactive=$interactive); resetting upstream connections")
+                            runCatching { proxy.boxOrNull?.resetNetwork() }
+                                .onFailure { Logs.w("TunnelHealthMonitor resetNetwork failed", it) }
+                        }
+                        RecoveryAction.FULL_RECONNECT -> {
+                            Logs.w("TunnelHealthMonitor: soft reset did not restore tunnel; requesting bounded full reconnect")
+                            runCatching { onFullReconnect() }
+                                .onFailure { Logs.w("TunnelHealthMonitor full reconnect failed", it) }
+                            break
+                        }
                     }
                 }
             }
@@ -124,5 +215,8 @@ class TunnelHealthMonitor(
     fun stop() {
         job?.cancel()
         job = null
+        if (ownsScope) {
+            scope.cancel()
+        }
     }
 }

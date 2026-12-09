@@ -260,22 +260,52 @@ class ConfigGenerator @JvmOverloads constructor(
             suffix += hopIds.size
         }
 
-        collectRuleSets(state, route)
-        if (state.failed) return
+        if (route.is_raw) {
+            val defaultFinal = when (route.default_outbound_id) {
+                OutboundIds.BLOCK -> Tags.DIRECT
+                OutboundIds.WARP_BYPASS -> if (ExitHop.wraps(settings)) Tags.WARP_BYPASS else Tags.PROXY
+                else -> OutboundIds.toName(route.default_outbound_id)
+            }
+            when (val validation = io.nekohasekai.sagernet.renown.route.RawRouteValidator.validate(
+                rawJson = route.raw_route,
+                defaultFinalTag = defaultFinal,
+                catalog = routing.catalog,
+                rulesetMirror = settings.rulesetMirror,
+            )) {
+                is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Incompatible -> {
+                    state.error = validation.summary(route.name)
+                    return
+                }
+                is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Executable -> {
+                    for ((tag, url) in validation.ruleSets) {
+                        pre.ruleSets.putIfAbsent(tag, url)
+                    }
+                    if (settings.enableDnsRouting) {
+                        parseDomainSelectors(validation.directSites, pre.directDns)
+                        pre.needDirectDnsRules = validation.directSites.isNotEmpty()
+                        parseDomainSelectors(validation.proxySites, pre.proxyDns)
+                        pre.needProxyDnsRules = validation.proxySites.isNotEmpty()
+                    }
+                }
+            }
+        } else {
+            collectRuleSets(state, route)
+            if (state.failed) return
 
-        if (settings.enableDnsRouting) {
-            val directSites = route.directSites()
-            parseDomainSelectors(directSites, pre.directDns)
-            pre.needDirectDnsRules = directSites.isNotEmpty()
-            // With a direct final DNS these need an explicit remote-DNS carve-out.
-            val proxySites = route.proxySites()
-            parseDomainSelectors(proxySites, pre.proxyDns)
-            pre.needProxyDnsRules = proxySites.isNotEmpty()
-            for (entry in route.conditionalSites()) {
-                val selectors = DomainSelectors()
-                parseDomainSelectors(entry.sites, selectors)
-                val server = if (entry.outbound == OutboundIds.DIRECT) Tags.DNS_DIRECT else Tags.DNS_REMOTE
-                pre.conditionalDns.add(Triple(server, entry.conditions, selectors))
+            if (settings.enableDnsRouting) {
+                val directSites = route.directSites()
+                parseDomainSelectors(directSites, pre.directDns)
+                pre.needDirectDnsRules = directSites.isNotEmpty()
+                // With a direct final DNS these need an explicit remote-DNS carve-out.
+                val proxySites = route.proxySites()
+                parseDomainSelectors(proxySites, pre.proxyDns)
+                pre.needProxyDnsRules = proxySites.isNotEmpty()
+                for (entry in route.conditionalSites()) {
+                    val selectors = DomainSelectors()
+                    parseDomainSelectors(entry.sites, selectors)
+                    val server = if (entry.outbound == OutboundIds.DIRECT) Tags.DNS_DIRECT else Tags.DNS_REMOTE
+                    pre.conditionalDns.add(Triple(server, entry.conditions, selectors))
+                }
             }
         }
 
@@ -1436,8 +1466,12 @@ class ConfigGenerator @JvmOverloads constructor(
         rules.add(fail)
     }
 
-    /** buildRouteSection (:1957-2146) for a structured route profile. */
+    /** buildRouteSection (:1957-2146) for structured or validated raw desktop route profiles. */
     private fun buildRouteSection(state: BuildState, route: RouteProfile) {
+        if (route.is_raw) {
+            buildRawRouteSection(state, route)
+            return
+        }
         val sourceIndexes = ArrayList<Int>()
         val profileRules = getRouteRules(state, route, sourceIndexes)
         if (state.failed) return
@@ -1500,6 +1534,75 @@ class ConfigGenerator @JvmOverloads constructor(
         // A block default is a direct final that nothing reaches (:2064-2068, :2126-2128).
         if (defaultOutbound == OutboundIds.BLOCK) append(jsonObjectOf("action" to "reject"), RouteRuleOriginKind.BLOCK_FINAL)
 
+        val routeObj = JsonObject()
+        routeObj["rules"] = rules
+        routeObj["rule_set"] = buildRuleSetArray(state)
+        routeObj["final"] = finalTag
+        if (settings.trafficStats) routeObj["find_process"] = true
+        routeObj["default_domain_resolver"] = directDomainResolver(buildContext)
+        if (settings.vpnMode) routeObj["auto_detect_interface"] = true
+        state.coreConfig["route"] = routeObj
+    }
+
+    private fun buildRawRouteSection(state: BuildState, route: RouteProfile) {
+        val mismatch = state.bridgeIngressMismatch()
+        if (mismatch.isNotEmpty()) {
+            state.error = mismatch
+            return
+        }
+        val defaultFinal = when (route.default_outbound_id) {
+            OutboundIds.BLOCK -> Tags.DIRECT
+            OutboundIds.WARP_BYPASS -> if (ExitHop.wraps(settings)) Tags.WARP_BYPASS else Tags.PROXY
+            else -> OutboundIds.toName(route.default_outbound_id)
+        }
+        val validation = io.nekohasekai.sagernet.renown.route.RawRouteValidator.validate(
+            rawJson = route.raw_route,
+            defaultFinalTag = defaultFinal,
+            catalog = routing.catalog,
+            rulesetMirror = settings.rulesetMirror,
+        )
+        if (validation is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Incompatible) {
+            state.error = validation.summary(route.name)
+            return
+        }
+        val executable = validation as io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Executable
+
+        val rules = JsonArray()
+        val origins = state.routeRuleOrigins
+        fun append(rule: JsonObject, kind: RouteRuleOriginKind, name: String = "") {
+            rules.add(rule)
+            origins.add(RouteRuleOrigin(kind, name = name))
+        }
+        for (i in state.xrayToSingBridges.indices) {
+            append(
+                jsonObjectOf("inbound" to bridgeTagFor(state.singIngressTags, i), "action" to "route", "outbound" to state.singIngressTags[i]),
+                RouteRuleOriginKind.XRAY_BRIDGE,
+            )
+        }
+        append(jsonObjectOf("action" to "sniff"), RouteRuleOriginKind.SNIFF)
+        if (settings.resolveDomainStrategy.isNotEmpty()) {
+            append(
+                jsonObjectOf("inbound" to JsonArray.of(Tags.MIXED_IN, Tags.TUN_IN), "action" to "resolve", "strategy" to settings.resolveDomainStrategy),
+                RouteRuleOriginKind.RESOLVE,
+            )
+        }
+        append(jsonObjectOf("protocol" to "dns", "action" to "hijack-dns"), RouteRuleOriginKind.DNS_HIJACK)
+        if (!state.forTest) append(jsonObjectOf("inbound" to Tags.DNS_IN, "action" to "reject"), RouteRuleOriginKind.DNS_INBOUND_REJECT)
+
+        var addedAdblock = false
+        for ((idx, entry) in executable.rules.withIndex()) {
+            val ruleObj = entry as? JsonObject ?: continue
+            if (!addedAdblock && settings.adblockEnable && ruleObj.string("action").ifEmpty { "route" } == "route") {
+                append(adblockRule(), RouteRuleOriginKind.AD_BLOCK)
+                addedAdblock = true
+            }
+            append(ruleObj, RouteRuleOriginKind.PROFILE_RULE, "raw #${idx + 1}")
+        }
+        if (!addedAdblock && settings.adblockEnable) {
+            append(adblockRule(), RouteRuleOriginKind.AD_BLOCK)
+        }
+
+        val finalTag = executable.finalTag ?: defaultFinal
         val routeObj = JsonObject()
         routeObj["rules"] = rules
         routeObj["rule_set"] = buildRuleSetArray(state)

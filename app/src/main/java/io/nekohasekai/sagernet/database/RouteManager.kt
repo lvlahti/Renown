@@ -41,49 +41,59 @@ object RouteManager {
     fun customDns(id: Long): RouteDns? = RouteProfileEntity.dnsFromJson(dao.customDnsJson(id))
 
     /**
-     * The profile named by current_route_id, else the first profile Android can use (a new Default one when only raw
-     * profiles exist). A missing profile moves the setting there. A raw one is replaced for this call only: the
-     * setting keeps the user's choice, which the desktop builds verbatim.
+     * The profile named by current_route_id, else the first profile (creating Default when empty).
+     * Never silently substitutes a different routing profile when the user selected a raw profile:
+     * ConfigGenerator validates and executes compatible raw profiles or surfaces an explicit error.
      */
     fun current(): RouteProfile = currentOf(get(DataStore.currentRouteId))
 
     /** [current] for [stored], the profile current_route_id names. */
     private fun currentOf(stored: RouteProfile?): RouteProfile {
-        if (stored != null && !stored.is_raw) return stored
-        val first = usable().firstOrNull() ?: RouteProfile.defaultProfile().also { save(it) }
-        if (stored == null) DataStore.currentRouteId = first.id
+        if (stored != null) return stored
+        val first = all().firstOrNull() ?: RouteProfile.defaultProfile().also { save(it) }
+        DataStore.currentRouteId = first.id
         return first
     }
 
-    /** Every profile but the desktop's raw ones, which Android keeps read-only and never uses. */
-    fun usable(): List<RouteProfile> = all().filterNot { it.is_raw }
+    /** Every profile executable on Android (all structured profiles + raw desktop profiles passing validation). */
+    fun usable(): List<RouteProfile> = all().filter { isProfileExecutable(it) }
 
-    fun isUsable(id: Long): Boolean = id > 0L && dao.isUsable(id)
+    fun isProfileExecutable(profile: RouteProfile): Boolean {
+        if (!profile.is_raw) return true
+        val res = io.nekohasekai.sagernet.renown.route.RawRouteValidator.validate(
+            rawJson = profile.raw_route,
+            defaultFinalTag = io.nekohasekai.sagernet.route.OutboundIds.toName(profile.default_outbound_id),
+            catalog = catalog(),
+            rulesetMirror = DataStore.rulesetMirror,
+        )
+        return res is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Executable
+    }
+
+    fun isUsable(id: Long): Boolean {
+        if (id <= 0L) return false
+        if (dao.isUsable(id)) return true
+        val p = get(id) ?: return false
+        return isProfileExecutable(p)
+    }
 
     /**
-     * ResolveRouteId (RunningProfiles.cpp): a group override naming a profile Android can use, else the global one.
-     * A raw profile is passed over, as in [current].
+     * ResolveRouteId (RunningProfiles.cpp): a group override when present, else the global choice.
      */
     fun resolveRouteId(groupRouteId: Long): Long =
-        if (isUsable(groupRouteId)) groupRouteId else globalRouteId()
+        if (groupRouteId > 0L && get(groupRouteId) != null) groupRouteId else globalRouteId()
 
     /** RouteIdFor: the routing profile a profile of group [gid] is built with. */
     fun routeIdFor(gid: Long): Long = resolveRouteId(groupRouteId(gid))
 
     /**
-     * The profile [routeIdFor] names. In :bg, where only a start asks (BoxInstance.buildConfig), a raw profile it
-     * stands in for is logged.
+     * The profile [routeIdFor] names. Returns the selected profile verbatim (including raw profiles)
+     * so ConfigGenerator either executes it safely or fails with an explicit user-facing explanation
+     * rather than silently routing traffic through a fallback profile.
      */
     fun routeFor(gid: Long): RouteProfile {
         val override = groupRouteId(gid).takeIf { it > 0L }?.let { get(it) }
-        if (override != null && !override.is_raw) return override
-        val global = get(DataStore.currentRouteId)
-        val route = currentOf(global)
-        val raw = override ?: global?.takeIf { it.is_raw }
-        if (raw != null && SagerNet.application.isBgProcess) {
-            Logs.w(app.getString(R.string.route_raw_fallback_log, nameOf(raw), nameOf(route)))
-        }
-        return route
+        if (override != null) return override
+        return current()
     }
 
     private fun nameOf(p: RouteProfile): String = p.name.ifBlank { "#" + p.id }

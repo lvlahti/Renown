@@ -12,6 +12,8 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.preference.SettingEntry
+import io.nekohasekai.sagernet.renown.stats.TrafficSampleDao
+import io.nekohasekai.sagernet.renown.stats.TrafficSampleEntity
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -20,8 +22,9 @@ import kotlinx.coroutines.asExecutor
     entities = [
         ProxyGroup::class, ProxyEntity::class, RouteProfileEntity::class, RouteRuleEntity::class,
         SettingEntry::class, MarkerEntity::class, IpListEntity::class, IpListEntryEntity::class, IpScanEntity::class,
+        TrafficSampleEntity::class,
     ],
-    version = 23,
+    version = 24,
     autoMigrations = [
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 12, to = 13),
@@ -222,6 +225,25 @@ abstract class SagerDatabase : RoomDatabase() {
             }
         }
 
+        /** 23 -> 24: add real 5-minute time-series traffic history table (`traffic_samples`). */
+        val MIGRATION_23_24: Migration = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `traffic_samples` (" +
+                        "`bucket_start_ms` INTEGER NOT NULL, " +
+                        "`profile_id` INTEGER NOT NULL, " +
+                        "`group_id` INTEGER NOT NULL, " +
+                        "`proxy_rx` INTEGER NOT NULL, " +
+                        "`proxy_tx` INTEGER NOT NULL, " +
+                        "`direct_rx` INTEGER NOT NULL, " +
+                        "`direct_tx` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`bucket_start_ms`, `profile_id`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_traffic_samples_bucket_start_ms` ON `traffic_samples` (`bucket_start_ms`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_traffic_samples_profile_id` ON `traffic_samples` (`profile_id`)")
+            }
+        }
+
         /** Configs.cpp:35-39: a new database starts with an ordinary group named "Default". */
         private val callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -244,7 +266,7 @@ abstract class SagerDatabase : RoomDatabase() {
             Room.databaseBuilder(SagerNet.application, SagerDatabase::class.java, Key.DB_PROFILE)
                 .addMigrations(
                     MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
-                    MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
+                    MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
                 )
                 .addCallback(callback)
                 // both processes use the file: WAL lets readers in either one run while the other writes
@@ -303,6 +325,7 @@ abstract class SagerDatabase : RoomDatabase() {
         val markerDao get() = instance.markerDao()
         val ipListDao get() = instance.ipListDao()
         val ipScanDao get() = instance.ipScanDao()
+        val trafficSampleDao get() = instance.trafficSampleDao()
 
     }
 
@@ -313,5 +336,6 @@ abstract class SagerDatabase : RoomDatabase() {
     abstract fun markerDao(): MarkerEntity.Dao
     abstract fun ipListDao(): IpListDao
     abstract fun ipScanDao(): IpScanDao
+    abstract fun trafficSampleDao(): TrafficSampleDao
 
 }

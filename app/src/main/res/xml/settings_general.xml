@@ -38,6 +38,13 @@
             app:key="renown_tunnel_health_monitor"
             app:summary="@string/tunnel_health_monitor_summary"
             app:title="@string/tunnel_health_monitor" />
+        <EditTextPreference
+            app:defaultValue="60"
+            app:dependency="renown_tunnel_health_monitor"
+            app:icon="@drawable/ic_baseline_alarm_24"
+            app:key="renown_tunnel_health_interval"
+            app:title="@string/tunnel_health_interval"
+            app:useSimpleSummaryProvider="true" />
         <Preference
             app:icon="@drawable/ic_baseline_running_with_errors_24"
             app:key="batteryOptimization"

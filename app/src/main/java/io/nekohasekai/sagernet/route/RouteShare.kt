@@ -128,7 +128,31 @@ object RouteShare {
 
     private fun fromObject(root: JsonObject, warnings: MutableList<String>, profileIdByName: (String) -> Long?, env: RuleEnv): Imported {
         if (root.string("kind") != KIND) return failure("Unrecognized route object")
-        if (root.bool("raw")) return failure("raw routing profiles are not supported on Android")
+        if (root.bool("raw")) {
+            val profile = RouteProfile()
+            profile.name = root.string("name").ifBlank { "Imported Raw Route" }
+            val defaultOutbound = root.string("default_outbound")
+            profile.default_outbound_id = OutboundIds.fromName(defaultOutbound) ?: OutboundIds.PROXY
+            profile.is_raw = true
+            profile.raw_route = root.string("raw_route").ifEmpty {
+                root["rules"]?.toString().orEmpty()
+            }
+            val validation = io.nekohasekai.sagernet.renown.route.RawRouteValidator.validate(
+                rawJson = profile.raw_route,
+                defaultFinalTag = OutboundIds.toName(profile.default_outbound_id),
+                catalog = env.catalog,
+            )
+            when (validation) {
+                is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Executable -> {
+                    warnings.addAll(validation.warnings)
+                }
+                is io.nekohasekai.sagernet.renown.route.RawRouteValidator.ValidationResult.Incompatible -> {
+                    warnings.addAll(validation.errors)
+                }
+            }
+            adoptDns(profile, root, warnings)
+            return Imported(profile, "", warnings, false)
+        }
         val profile = RouteProfile()
         profile.name = root.string("name")
         val defaultOutbound = root.string("default_outbound")

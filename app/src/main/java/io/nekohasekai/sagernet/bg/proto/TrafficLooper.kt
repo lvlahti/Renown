@@ -13,6 +13,7 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.database.SortInput
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
+import io.nekohasekai.sagernet.renown.stats.TrafficTimeSeries
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -22,6 +23,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
 
     companion object {
         private const val TRAFFIC_BATCH_SIZE = 500
+        private const val SERIES_FLUSH_INTERVAL_MS = 60_000L
     }
 
     /** One profile's totals: [rx]/[tx] as shown, [persistedRx]/[persistedTx] what the database already holds. */
@@ -42,6 +44,14 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
     private val tagProfiles = LinkedHashMap<String, List<ProfileTraffic>>()
     private var sessionTx = 0L
     private var sessionRx = 0L
+
+    // Pending time-series deltas flushed every 60s and on stop/shutdown into `traffic_samples`.
+    private var pendingSeriesProxyRx = 0L
+    private var pendingSeriesProxyTx = 0L
+    private var pendingSeriesDirectRx = 0L
+    private var pendingSeriesDirectTx = 0L
+    private var lastSeriesFlushMs = 0L
+    private var lastSeriesPruneMs = 0L
 
     private data class LoopSnapshot(
         val speed: SpeedDisplayData,
@@ -80,6 +90,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
                     persist(item)
                     traffic.add(TrafficData(id = item.id, rx = item.rx, tx = item.tx))
                 }
+                flushTimeSeriesLocked(force = true)
             }
             if (traffic.isNotEmpty()) GroupSort.repositionLater(traffic.map { it.id }, SortInput.TRAFFIC)
             data.proxy?.trafficMap?.values?.forEach { entities ->
@@ -109,6 +120,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
                     if (item.id <= 0L) continue
                     persist(item)
                 }
+                flushTimeSeriesLocked(force = true)
             }
         }
     }
@@ -121,6 +133,43 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
         SagerDatabase.proxyDao.addTraffic(item.id, rx, tx)
         item.persistedRx = item.rx
         item.persistedTx = item.tx
+    }
+
+    private fun flushTimeSeriesLocked(force: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastSeriesFlushMs < SERIES_FLUSH_INTERVAL_MS) return
+        val pRx = pendingSeriesProxyRx
+        val pTx = pendingSeriesProxyTx
+        val dRx = pendingSeriesDirectRx
+        val dTx = pendingSeriesDirectTx
+        if (pRx == 0L && pTx == 0L && dRx == 0L && dTx == 0L) {
+            lastSeriesFlushMs = now
+            return
+        }
+        val profile = data.proxy?.profile
+        val profileId = profile?.id ?: 0L
+        val groupId = profile?.groupId ?: 0L
+        val bucket = TrafficTimeSeries.floorBucket(now)
+        runCatching {
+            SagerDatabase.trafficSampleDao.recordDelta(
+                bucketStartMs = bucket,
+                profileId = profileId,
+                groupId = groupId,
+                proxyRx = pRx,
+                proxyTx = pTx,
+                directRx = dRx,
+                directTx = dTx,
+            )
+            pendingSeriesProxyRx = 0L
+            pendingSeriesProxyTx = 0L
+            pendingSeriesDirectRx = 0L
+            pendingSeriesDirectTx = 0L
+            lastSeriesFlushMs = now
+            if (now - lastSeriesPruneMs > 24L * 60L * 60L * 1000L) {
+                SagerDatabase.trafficSampleDao.pruneOlderThan(now - TrafficTimeSeries.RETENTION_MS)
+                lastSeriesPruneMs = now
+            }
+        }.onFailure { Logs.w("traffic_samples flush failed", it) }
     }
 
     fun start() {
@@ -194,11 +243,17 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
             if (stat.rx == 0L && stat.tx == 0L) continue
             sessionRx += stat.rx
             sessionTx += stat.tx
+            pendingSeriesProxyRx += stat.rx
+            pendingSeriesProxyTx += stat.tx
             for (item in items) {
                 item.rx += stat.rx
                 item.tx += stat.tx
                 item.changed = true
             }
+        }
+        updater.stats[CoreConfig.TAG_DIRECT]?.let { directStat ->
+            if (directStat.rx > 0L) pendingSeriesDirectRx += directStat.rx
+            if (directStat.tx > 0L) pendingSeriesDirectTx += directStat.tx
         }
         return true
     }
@@ -222,6 +277,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
             val snapshot = stateMutex.withLock {
                 if (!collect()) return@withLock null
                 currentCoroutineContext().ensureActive()
+                flushTimeSeriesLocked(force = false)
                 val stats = trafficUpdater!!.stats
                 var mainTxRate = 0L
                 var mainRxRate = 0L
