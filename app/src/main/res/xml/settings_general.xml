@@ -32,6 +32,12 @@
             app:icon="@drawable/ic_baseline_alarm_24"
             app:key="wakeResetConnections"
             app:title="@string/wake_reset_connections" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="renown_tunnel_health_monitor"
+            app:summary="@string/tunnel_health_monitor_summary"
+            app:title="@string/tunnel_health_monitor" />
         <Preference
             app:icon="@drawable/ic_baseline_running_with_errors_24"
             app:key="batteryOptimization"

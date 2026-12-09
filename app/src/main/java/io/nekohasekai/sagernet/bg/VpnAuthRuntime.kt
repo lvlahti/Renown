@@ -10,6 +10,7 @@ import io.nekohasekai.sagernet.bg.proto.ProxyInstance
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.readableMessage
+import io.nekohasekai.sagernet.renown.otp.OtpStore
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.VpnAuthActivity
 import io.throneproj.mobile.Instance
@@ -87,8 +88,11 @@ object VpnAuthRuntime {
 
     fun stateJson(): String = synchronized(this) { session?.state ?: VpnAuthState.EMPTY }.toJson()
 
-    /** "" or why the answer was not taken. */
-    fun submit(tag: String, id: String, answerJson: String): String = withBox { it.submitVPNChallenge(tag, id, answerJson) }
+    /** "" or why the answer was not taken; expands `{{otp:Name}}` placeholders before submission. */
+    fun submit(tag: String, id: String, answerJson: String): String {
+        val expanded = OtpStore.expandForContext(app, answerJson)
+        return withBox { it.submitVPNChallenge(tag, id, expanded) }
+    }
 
     fun cancel(tag: String, id: String): String = withBox { it.cancelVPNChallenge(tag, id) }
 

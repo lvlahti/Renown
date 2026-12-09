@@ -9,9 +9,11 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
+import io.nekohasekai.sagernet.renown.health.TunnelHealthMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import moe.matsuri.nb4a.utils.LogRedactor
 
 class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = null) :
     BoxInstance(profile) {
@@ -21,6 +23,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     // for TrafficLooper
     @Volatile
     var looper: TrafficLooper? = null
+
+    @Volatile
+    private var healthMonitor: TunnelHealthMonitor? = null
 
     /**
      * Outbound tag -> the profiles whose traffic it carries: the `proxy` exit accounts for the started profile. An
@@ -37,8 +42,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     override fun buildConfig() {
         super.buildConfig()
         selectorTraffic = config.autoSelector?.let(::selectorTrafficMap)
-        Logs.d(config.coreConfig)
-        if (config.needXray) Logs.d(config.xrayConfig ?: "")
+        val redactor = LogRedactor(hideDestinations = false)
+        Logs.d(redactor.redact(config.coreConfig))
+        if (config.needXray) Logs.d(redactor.redact(config.xrayConfig ?: ""))
         config.autoSelector?.rejected?.forEach { (id, reason) -> Logs.w("auto selector: member $id left out: $reason") }
     }
 
@@ -68,10 +74,17 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         // Set before launch returns, on the thread close runs on: a close right after the start always finds it.
         looper = service?.let { TrafficLooper(it.data, CoroutineScope(Dispatchers.Default)) }
         looper?.start()
+        healthMonitor = service?.let { TunnelHealthMonitor(it.data).apply { start() } }
     }
 
     override fun close() {
         var closeError: Throwable? = null
+        try {
+            healthMonitor?.stop()
+            healthMonitor = null
+        } catch (error: Throwable) {
+            if (closeError == null) closeError = error else if (closeError !== error) closeError?.addSuppressed(error)
+        }
         try {
             AutoSelectorRuntime.onClosed(this)
         } catch (error: Throwable) {

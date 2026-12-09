@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.os.RemoteException
+import android.os.SystemClock
 import android.view.FocusFinder
 import android.view.KeyEvent
 import android.view.MenuItem
@@ -58,6 +59,10 @@ import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.MessageStore
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.database.RouteManager
+import io.nekohasekai.sagernet.renown.connections.ConnectionsFragment
+import io.nekohasekai.sagernet.renown.otp.OtpManagerFragment
+import io.nekohasekai.sagernet.renown.stats.RuntimeStatsFragment
+import io.nekohasekai.sagernet.renown.stats.TrafficHistoryFragment
 import io.nekohasekai.sagernet.utils.AppShortcuts
 import io.nekohasekai.sagernet.utils.PlatformNotifications
 import io.nekohasekai.sagernet.utils.Theme
@@ -423,12 +428,16 @@ class MainActivity : ThemedActivity(),
             R.id.nav_group -> displayFragment(GroupFragment())
             R.id.nav_route -> displayFragment(RouteFragment())
             R.id.nav_settings -> displayFragment(SettingsFragment())
+            R.id.nav_connections -> displayFragment(ConnectionsFragment())
+            R.id.nav_runtime_stats -> displayFragment(RuntimeStatsFragment())
+            R.id.nav_traffic_history -> displayFragment(TrafficHistoryFragment())
+            R.id.nav_otp_manager -> displayFragment(OtpManagerFragment())
             R.id.nav_traffic -> displayFragment(DashboardFragment())
             R.id.nav_tools -> displayFragment(ToolsFragment())
             R.id.nav_logcat -> displayFragment(LogcatFragment())
             R.id.nav_live_graphs -> displayFragment(LiveGraphsFragment())
             R.id.nav_faq -> {
-                launchCustomTab("https://throneproj.github.io")
+                launchCustomTab("https://github.com/lvlahti/Renown/tree/main/docs")
                 return false
             }
 
@@ -446,14 +455,20 @@ class MainActivity : ThemedActivity(),
         animate: Boolean = false,
         animateControls: Boolean = animate,
     ) {
+        val previousState = DataStore.serviceState
         DataStore.serviceState = state
+        if (state == BaseService.State.Connected && previousState != BaseService.State.Connected) {
+            RuntimeStatsFragment.connectedSinceElapsedMs = SystemClock.elapsedRealtime()
+        } else if (!state.connected && state != BaseService.State.Connecting) {
+            RuntimeStatsFragment.connectedSinceElapsedMs = 0L
+        }
         refreshConfigurationProfileState()
         when (val fragment = currentMainFragment ?: supportFragmentManager.findFragmentById(R.id.fragment_holder)) {
             is RouteFragment -> fragment.onServiceStateChanged()
             is DashboardFragment -> fragment.onServiceStateChanged()
         }
 
-        binding.fab.changeState(state, DataStore.serviceState, animate)
+        binding.fab.changeState(state, previousState, animate)
         binding.stats.changeState(state)
         syncMainControls(
             showWhenConnected = state == BaseService.State.Connected,
@@ -524,6 +539,9 @@ class MainActivity : ThemedActivity(),
         popup.menu.findItem(R.id.action_test_service_current).isEnabled = DataStore.serviceState.connected
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_connections -> displayFragmentWithId(R.id.nav_connections)
+                R.id.action_runtime_stats -> displayFragmentWithId(R.id.nav_runtime_stats)
+                R.id.action_traffic_history -> displayFragmentWithId(R.id.nav_traffic_history)
                 R.id.action_live_graphs -> displayFragmentWithId(R.id.nav_live_graphs)
                 R.id.action_test_speed_current -> {
                     if (!TestSessionClient.startCurrent(TestSpec.KIND_SPEED)) {
@@ -580,7 +598,7 @@ class MainActivity : ThemedActivity(),
     private val firstStart = FirstStartPrompts(this)
     private val wifiFlow = WifiPermissionFlow(this)
 
-    private fun toggleService() {
+    fun toggleService() {
         if (DataStore.serviceState.canStop) SagerNet.stopService() else startFromUi()
     }
 
