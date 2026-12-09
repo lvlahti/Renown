@@ -59,7 +59,7 @@ class ProfileImports(private val host: ConfigurationFragment) {
         when (item.itemId) {
             R.id.action_scan_qr_code -> host.startActivity(Intent(host.requireContext(), ScannerActivity::class.java))
             R.id.action_import_clipboard -> importClipboard()
-            R.id.action_import_file -> host.startFilesForResult(importFiles, "*/*")
+            R.id.action_import_file -> importFromFile()
             else -> {
                 val editor = editorFor(item.itemId) ?: return false
                 host.startActivity(Intent(host.requireContext(), editor))
@@ -68,8 +68,47 @@ class ProfileImports(private val host: ConfigurationFragment) {
         return true
     }
 
+    fun importFromFile() {
+        host.startFilesForResult(importFiles, "*/*")
+    }
+
+    fun showNewProfilePicker() {
+        val protocols = listOf(
+            "VLESS" to VlessSettingsActivity::class.java,
+            "Xray VLESS" to XrayVlessSettingsActivity::class.java,
+            "VMess" to VMessSettingsActivity::class.java,
+            "Trojan" to TrojanSettingsActivity::class.java,
+            "Shadowsocks" to ShadowsocksSettingsActivity::class.java,
+            "Hysteria2" to HysteriaSettingsActivity::class.java,
+            "TUIC" to TuicSettingsActivity::class.java,
+            "WireGuard" to WireGuardSettingsActivity::class.java,
+            "SOCKS" to SocksSettingsActivity::class.java,
+            "HTTP" to HttpSettingsActivity::class.java,
+            "SSH" to SSHSettingsActivity::class.java,
+            "AnyTLS" to AnyTLSSettingsActivity::class.java,
+            "ShadowTLS" to ShadowTLSSettingsActivity::class.java,
+            "Naive" to NaiveSettingsActivity::class.java,
+            "Mieru" to MieruSettingsActivity::class.java,
+            "Snell" to SnellSettingsActivity::class.java,
+            "TrustTunnel" to TrustTunnelSettingsActivity::class.java,
+            "MASQUE" to MasqueSettingsActivity::class.java,
+            "OpenVPN" to OpenVpnSettingsActivity::class.java,
+            "OpenConnect" to OpenConnectSettingsActivity::class.java,
+            "Auto Selector" to AutoSelectorSettingsActivity::class.java,
+            "Chain" to ChainSettingsActivity::class.java,
+            "Custom Config" to CustomSettingsActivity::class.java,
+        )
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(host.requireContext())
+            .setTitle("New profile")
+            .setItems(protocols.map { it.first }.toTypedArray()) { _, which ->
+                host.startActivity(Intent(host.requireContext(), protocols[which].second))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     /** import_or_handle_deeplink: links, documents, deep links and subscription URLs, into the current tab's group. */
-    private fun importClipboard() {
+    fun importClipboard() {
         val text = SagerNet.getClipboardText()
         if (text.isBlank()) {
             host.snackbar(R.string.clipboard_empty).show()

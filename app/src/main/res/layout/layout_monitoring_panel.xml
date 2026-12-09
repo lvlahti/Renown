@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/monitoring_panel_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/throneSurface"
+    android:orientation="vertical">
+
+    <!-- Desktop QSplitter drag handle (drag vertically to resize, double-tap to reset) -->
+    <LinearLayout
+        android:id="@+id/monitor_splitter"
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:background="?attr/throneToolbarBg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="?attr/throneBorder" />
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="3dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="?attr/throneTextMuted" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:background="?attr/throneBorder" />
+
+        <TextView
+            android:id="@+id/monitor_toggle_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="▼"
+            android:textColor="?attr/throneTextMuted"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+
+    <!-- Desktop Lower Panel Tab Strip (Logs | Connections | Traffic Graph | Runtime Stats | Traffic History) -->
+    <HorizontalScrollView
+        android:id="@+id/monitor_tab_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:background="?attr/throneToolbarBg"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/monitor_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/tab_monitor_logs"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_desktop_pill"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/desktop_panel_logs"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_monitor_connections"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_desktop_pill"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/desktop_panel_connections"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_monitor_graph"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_desktop_pill"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/desktop_panel_graph"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_monitor_runtime"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_desktop_pill"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/desktop_panel_runtime"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_monitor_history"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_desktop_pill"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/desktop_panel_history"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/throneBorder" />
+
+    <!-- Resizable Content Area (hidden when collapsed) -->
+    <FrameLayout
+        android:id="@+id/monitor_content_body"
+        android:layout_width="match_parent"
+        android:layout_height="190dp">
+
+        <!-- 1. Logs Tab -->
+        <LinearLayout
+            android:id="@+id/panel_logs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="2dp">
+
+                <EditText
+                    android:id="@+id/monitor_log_filter"
+                    android:layout_width="0dp"
+                    android:layout_height="26dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_desktop_input"
+                    android:hint="Filter logs…"
+                    android:imeOptions="actionDone"
+                    android:inputType="text"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:singleLine="true"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textColorHint="?attr/throneTextMuted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/monitor_log_level_err"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="ERR"
+                    android:textColor="#EF5350"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/monitor_log_level_warn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="3dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="WARN"
+                    android:textColor="#FFB32C"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/monitor_log_clear"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_desktop_toolbar_btn"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="Clear"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
+
+            <ScrollView
+                android:id="@+id/monitor_log_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="?attr/throneSurfaceAlt">
+
+                <TextView
+                    android:id="@+id/monitor_log_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:padding="6dp"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textIsSelectable="true"
+                    android:textSize="10.5sp" />
+
+            </ScrollView>
+
+        </LinearLayout>
+
+        <!-- 2. Active Connections Tab -->
+        <LinearLayout
+            android:id="@+id/panel_connections"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="4dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="2dp">
+
+                <TextView
+                    android:id="@+id/monitor_conn_summary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/throneTextMuted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/monitor_conn_open_full"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_desktop_toolbar_btn"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="Full View"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/monitor_conn_close_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_desktop_toolbar_btn"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/connections_close_all"
+                    android:textColor="#EF5350"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="?attr/throneSurfaceAlt">
+
+                <TextView
+                    android:id="@+id/monitor_conn_list_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:padding="6dp"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11sp" />
+
+            </ScrollView>
+
+        </LinearLayout>
+
+        <!-- 3. Traffic Graph Tab -->
+        <LinearLayout
+            android:id="@+id/panel_graph"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="4dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="26dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/monitor_graph_summary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="?attr/throneTextMuted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/monitor_graph_window"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="1m"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
+
+            <io.nekohasekai.sagernet.renown.desktop.LiveSpeedChartView
+                android:id="@+id/monitor_live_chart"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="?attr/throneSurfaceAlt" />
+
+        </LinearLayout>
+
+        <!-- 4. Runtime Stats Tab -->
+        <ScrollView
+            android:id="@+id/panel_runtime"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/runtime_section_running"
+                        android:textColor="?attr/throneRunningMark"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/monitor_runtime_ping_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="24dp"
+                        android:background="@drawable/bg_desktop_toolbar_btn"
+                        android:gravity="center"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/runtime_test_now"
+                        android:textColor="?attr/throneTextPrimary"
+                        android:textSize="11sp" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/monitor_runtime_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/throneSurfaceAlt"
+                    android:fontFamily="monospace"
+                    android:padding="8dp"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 5. Traffic History Tab (Real Time-Series + Cumulative Summary) -->
+        <LinearLayout
+            android:id="@+id/panel_history"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="4dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="26dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/monitor_history_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/desktop_time_series_title"
+                    android:textColor="?attr/throneTextMuted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/btn_hist_1h"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="1H"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="10.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_hist_24h"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="24H"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="10.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_hist_7d"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="3dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="7D"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="10.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_hist_30d"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="30D"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="10.5sp" />
+
+            </LinearLayout>
+
+            <io.nekohasekai.sagernet.renown.desktop.TimeSeriesChartView
+                android:id="@+id/monitor_history_chart"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="?attr/throneSurfaceAlt" />
+
+            <TextView
+                android:id="@+id/monitor_history_cumulative"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingTop="3dp"
+                android:textColor="?attr/throneTextMuted"
+                android:textSize="10.5sp" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+</LinearLayout>

@@ -88,6 +88,17 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         scope?.launch(Dispatchers.Main.immediate) { block() }
     }
 
+    private var tableHeader: View? = null
+    private var hdrStatus: TextView? = null
+    private var hdrType: TextView? = null
+    private var hdrName: TextView? = null
+    private var hdrAddress: TextView? = null
+    private var hdrPort: TextView? = null
+    private var hdrLatency: TextView? = null
+    private var hdrExit: TextView? = null
+    private var hdrSpeed: TextView? = null
+    private var hdrTraffic: TextView? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         list = view.findViewById(R.id.configuration_list)
@@ -98,12 +109,15 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
             view.findViewById<View>(R.id.profiles_empty_icon).isVisible = false
             view.findViewById<View>(R.id.profiles_empty_hint).isVisible = false
         }
+        setupTableHeader(view)
+
         scope = viewLifecycleOwner.lifecycleScope
         adapter = ProfileListAdapter(this)
-        list.layoutManager = FixedGridLayoutManager(list, if (isCompact) 2 else 1)
+        // Always single-column linear table in desktop server table view
+        list.layoutManager = FixedGridLayoutManager(list, 1)
         list.adapter = adapter
         list.addItemDecoration(PinnedDivider(adapter))
-        list.setItemViewCacheSize(20)
+        list.setItemViewCacheSize(24)
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) adapter.flushPendingTraffic()
@@ -130,6 +144,87 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         host?.attachList(this)
         host?.let { adapter.onTestState(it.testState) }
         adapter.reload()
+        syncTableHeader()
+    }
+
+    private fun setupTableHeader(view: View) {
+        tableHeader = view.findViewById(R.id.server_table_header)
+        hdrStatus = view.findViewById(R.id.hdr_status)
+        hdrType = view.findViewById(R.id.hdr_type)
+        hdrName = view.findViewById(R.id.hdr_name)
+        hdrAddress = view.findViewById(R.id.hdr_address)
+        hdrPort = view.findViewById(R.id.hdr_port)
+        hdrLatency = view.findViewById(R.id.hdr_latency)
+        hdrExit = view.findViewById(R.id.hdr_exit)
+        hdrSpeed = view.findViewById(R.id.hdr_speed)
+        hdrTraffic = view.findViewById(R.id.hdr_traffic)
+
+        fun onSortClick(method: io.nekohasekai.sagernet.database.GroupSortMethod, save: ((io.nekohasekai.sagernet.database.ProxyGroup) -> Unit)? = null) {
+            val h = host ?: return
+            val group = adapter.group ?: return
+            val descending = if (group.sort.method == method) !group.sort.descending else false
+            GroupActions.sort(h, groupId, method, descending, save)
+            h.groupMenu.sortDescending = descending
+            syncTableHeader()
+        }
+
+        hdrType?.setOnClickListener { onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_TYPE) }
+        hdrName?.setOnClickListener { onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_NAME) }
+        hdrAddress?.setOnClickListener { onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_ADDRESS) }
+        hdrPort?.setOnClickListener { onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_ADDRESS) }
+        hdrLatency?.setOnClickListener {
+            onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_TEST_RESULT) {
+                it.testSortBy = io.nekohasekai.sagernet.database.TestBy.LATENCY.value
+            }
+        }
+        hdrExit?.setOnClickListener {
+            onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_TEST_RESULT) {
+                it.testSortBy = io.nekohasekai.sagernet.database.TestBy.IP_OUT.value
+            }
+        }
+        hdrSpeed?.setOnClickListener {
+            onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_TEST_RESULT) {
+                it.testSortBy = io.nekohasekai.sagernet.database.TestBy.DL_SPEED.value
+            }
+        }
+        hdrTraffic?.setOnClickListener {
+            onSortClick(io.nekohasekai.sagernet.database.GroupSortMethod.BY_TRAFFIC) {
+                it.trafficSortBy = io.nekohasekai.sagernet.database.TrafficBy.TOTAL.value
+            }
+        }
+        tableHeader?.setOnLongClickListener {
+            host?.showColumnConfigDialog()
+            true
+        }
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun syncTableHeader() {
+        val wide = resources.configuration.screenWidthDp >= 600
+        val mask = io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.getColumnMask(wide)
+        hdrStatus?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_STATUS) != 0
+        hdrType?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TYPE) != 0
+        hdrAddress?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_ADDRESS) != 0
+        hdrPort?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_PORT) != 0
+        hdrLatency?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_LATENCY) != 0
+        hdrExit?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_EXIT) != 0
+        hdrSpeed?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_SPEED) != 0
+        hdrTraffic?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TRAFFIC) != 0
+
+        val sort = if (::adapter.isInitialized) adapter.group?.sort else null
+        val arrow = if (sort?.descending == true) " ▼" else " ▲"
+        fun label(resId: Int, active: Boolean) = getString(resId) + if (active) arrow else ""
+        hdrType?.text = label(R.string.desktop_col_type, sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_TYPE)
+        hdrName?.text = label(R.string.desktop_col_name, sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_NAME)
+        hdrAddress?.text = label(R.string.desktop_col_address, sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_ADDRESS)
+        hdrPort?.text = getString(R.string.desktop_col_port)
+        hdrLatency?.text = label(R.string.desktop_col_latency, sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_TEST_RESULT || sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_LATENCY)
+        hdrExit?.text = getString(R.string.desktop_col_exit)
+        hdrSpeed?.text = getString(R.string.desktop_col_speed)
+        hdrTraffic?.text = label(R.string.desktop_col_traffic, sort?.method == io.nekohasekai.sagernet.database.GroupSortMethod.BY_TRAFFIC)
+        if (::adapter.isInitialized) {
+            adapter.notifyDataSetChanged()
+        }
     }
 
     override fun onPause() {
@@ -150,10 +245,10 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         super.onDestroyView()
     }
 
-    /** Single / double column changed: the card look and the column count. */
+    /** Single / double column changed: rebind rows cleanly. */
     @SuppressLint("NotifyDataSetChanged")
     fun switchLayout() {
-        (list.layoutManager as? GridLayoutManager)?.spanCount = columns()
+        (list.layoutManager as? GridLayoutManager)?.spanCount = 1
         adapter.notifyDataSetChanged()
         adapter.updatePinEdge()
     }

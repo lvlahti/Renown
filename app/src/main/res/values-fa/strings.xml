@@ -3350,4 +3350,58 @@
     <string name="scan_resolver_editor_takes">ویرایشگر باز «%1$s» اکنون ریزالورها را از فهرست IP «%2$s» می‌گیرد؛ برای حفظ این تغییر، پروفایل را همان‌جا ذخیره کنید.</string>
     <string name="scan_resolver_profile_store_failed">ذخیره پروفایل ناموفق بود.</string>
     <string name="scan_resolver_profile_takes">«%1$s» اکنون ریزالورها را از فهرست IP «%2$s» می‌گیرد.</string>
+
+    <!-- Renown v1.1 Desktop UI Overhaul (Persian / RTL) -->
+    <string name="desktop_menu_program">برنامه</string>
+    <string name="desktop_menu_settings">تنظیمات</string>
+    <string name="desktop_menu_groups">گروه‌ها</string>
+    <string name="desktop_menu_routing">مسیریابی</string>
+    <string name="desktop_menu_tools">ابزارها</string>
+
+    <string name="desktop_tun_mode">حالت TUN</string>
+    <string name="desktop_local_proxy">پروکسی محلی</string>
+    <string name="desktop_bypass_iran">دور زدن ایران</string>
+    <string name="desktop_bypass_iran_on">دور زدن ایران: فعال</string>
+    <string name="desktop_official_presets">پروفایل‌های رسمی مسیریابی</string>
+    <string name="desktop_route_badge">مسیر: %1$s</string>
+    <string name="desktop_warp_short">WARP</string>
+    <string name="desktop_adblock_short">مسدودساز تبلیغ</string>
+    <string name="desktop_back_to_servers">سرورها</string>
+
+    <string name="desktop_col_type">پروتکل</string>
+    <string name="desktop_col_name">نام</string>
+    <string name="desktop_col_address">آدرس</string>
+    <string name="desktop_col_port">پورت</string>
+    <string name="desktop_col_latency">تأخیر</string>
+    <string name="desktop_col_exit">خروجی</string>
+    <string name="desktop_col_speed">سرعت</string>
+    <string name="desktop_col_traffic">ترافیک</string>
+    <string name="desktop_col_status">وضعیت</string>
+    <string name="desktop_configure_columns">تنظیم ستون‌ها</string>
+    <string name="desktop_compact_mode">نمای فشرده</string>
+    <string name="desktop_filter_hint">جستجوی نام، پروتکل، آدرس، port=443…</string>
+
+    <string name="desktop_panel_logs">گزارش‌ها</string>
+    <string name="desktop_panel_connections">اتصال‌ها</string>
+    <string name="desktop_panel_graph">نمودار ترافیک</string>
+    <string name="desktop_panel_runtime">آمار زنده</string>
+    <string name="desktop_panel_history">تاریخچه ترافیک</string>
+    <string name="desktop_panel_toggle">پنل پایش</string>
+    <string name="desktop_time_series_title">ترافیک سری زمانی</string>
+    <string name="desktop_cumulative_title">مجموع ترافیک انباشته</string>
+
+    <string name="desktop_settings_basic">تنظیمات پایه</string>
+    <string name="desktop_settings_routing">تنظیمات مسیریابی</string>
+    <string name="desktop_settings_tun">تنظیمات TUN</string>
+    <string name="desktop_settings_presets">پیش‌تنظیم‌ها</string>
+    <string name="desktop_settings_integration">یکپارچه‌سازی</string>
+    <string name="desktop_status_not_running">متوقف</string>
+    <string name="desktop_clone">تکثیر</string>
+    <string name="desktop_more">بیشتر</string>
+    <string name="desktop_remember_enable">یادآوری آخرین پروفایل</string>
+    <string name="desktop_exit">خروج</string>
+    <string name="desktop_route_edit_current">ویرایش پروفایل مسیریابی فعلی</string>
+    <string name="desktop_exit_through_profile">پروفایل انتخابی</string>
+    <string name="desktop_exit_through_warp">Cloudflare WARP</string>
+    <string name="desktop_warp_finder">یافتن نقطه پایانی WARP</string>
 </resources>

@@ -3604,7 +3604,61 @@
 
     <!-- Tunnel Health Monitor (Issue #184) -->
     <string name="tunnel_health_monitor">VPN Tunnel Health Monitor</string>
-    <string name="tunnel_health_monitor_summary">Periodically verify tunnel reachability and reset stale upstream connections automatically</string>
+    <string name="tunnel_health_monitor_summary">Periodically verify tunnel reachability (including power-aware background checks) and recover automatically</string>
     <string name="tunnel_health_interval">Health check interval (seconds)</string>
     <string name="tunnel_health_recovered">Tunnel health monitor reset stale upstream connections</string>
+
+    <!-- Renown v1.1 Desktop UI Overhaul -->
+    <string name="desktop_menu_program">Program</string>
+    <string name="desktop_menu_settings">Settings</string>
+    <string name="desktop_menu_groups">Groups</string>
+    <string name="desktop_menu_routing">Routing</string>
+    <string name="desktop_menu_tools">Tools</string>
+
+    <string name="desktop_tun_mode">Tun mode</string>
+    <string name="desktop_local_proxy">Local proxy</string>
+    <string name="desktop_bypass_iran">Bypass Iran</string>
+    <string name="desktop_bypass_iran_on">Bypass Iran: ON</string>
+    <string name="desktop_official_presets">Official routing presets</string>
+    <string name="desktop_route_badge">Route: %1$s</string>
+    <string name="desktop_warp_short">WARP</string>
+    <string name="desktop_adblock_short">AdBlock</string>
+    <string name="desktop_back_to_servers">Servers</string>
+
+    <string name="desktop_col_type">Type</string>
+    <string name="desktop_col_name">Name</string>
+    <string name="desktop_col_address">Address</string>
+    <string name="desktop_col_port">Port</string>
+    <string name="desktop_col_latency">Latency</string>
+    <string name="desktop_col_exit">Exit IP</string>
+    <string name="desktop_col_speed">Speed</string>
+    <string name="desktop_col_traffic">Traffic</string>
+    <string name="desktop_col_status">Status</string>
+    <string name="desktop_configure_columns">Configure columns</string>
+    <string name="desktop_compact_mode">Compact rows</string>
+    <string name="desktop_filter_hint">Filter name, type, host, port=443, !IR…</string>
+
+    <string name="desktop_panel_logs">Logs</string>
+    <string name="desktop_panel_connections">Connections</string>
+    <string name="desktop_panel_graph">Traffic Graph</string>
+    <string name="desktop_panel_runtime">Runtime Stats</string>
+    <string name="desktop_panel_history">Traffic History</string>
+    <string name="desktop_panel_toggle">Diagnostics Panel</string>
+    <string name="desktop_time_series_title">Time-Series Traffic</string>
+    <string name="desktop_cumulative_title">Cumulative Totals (Lifetime)</string>
+
+    <string name="desktop_settings_basic">Basic Settings</string>
+    <string name="desktop_settings_routing">Routing Settings</string>
+    <string name="desktop_settings_tun">Tun Settings</string>
+    <string name="desktop_settings_presets">Preset Settings</string>
+    <string name="desktop_settings_integration">Integration</string>
+    <string name="desktop_status_not_running">Not Running</string>
+    <string name="desktop_clone">Clone</string>
+    <string name="desktop_more">More</string>
+    <string name="desktop_remember_enable">Remember Last Profile</string>
+    <string name="desktop_exit">Exit</string>
+    <string name="desktop_route_edit_current">Edit current routing profile</string>
+    <string name="desktop_exit_through_profile">Selected profile</string>
+    <string name="desktop_exit_through_warp">Cloudflare WARP</string>
+    <string name="desktop_warp_finder">WARP Endpoint Finder</string>
 </resources>

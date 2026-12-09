@@ -4,4 +4,18 @@
     <item name="inset_margin_base" type="id" />
     <item name="action_previous_server" type="id" />
     <item name="action_next_server" type="id" />
+    <item name="nav_configuration" type="id" />
+    <item name="nav_group" type="id" />
+    <item name="nav_route" type="id" />
+    <item name="nav_settings" type="id" />
+    <item name="nav_connections" type="id" />
+    <item name="nav_runtime_stats" type="id" />
+    <item name="nav_traffic_history" type="id" />
+    <item name="nav_live_graphs" type="id" />
+    <item name="nav_logcat" type="id" />
+    <item name="nav_otp_manager" type="id" />
+    <item name="nav_traffic" type="id" />
+    <item name="nav_tools" type="id" />
+    <item name="nav_faq" type="id" />
+    <item name="nav_about" type="id" />
 </resources>

@@ -10,7 +10,6 @@ import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.applyTopInset
-import io.nekohasekai.sagernet.ktx.openNavigation
 
 open class ToolbarFragment : Fragment {
 
@@ -22,19 +21,26 @@ open class ToolbarFragment : Fragment {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        view.findViewById<AppBarLayout>(R.id.appbar)?.applyTopInset()
+        val appbar = view.findViewById<AppBarLayout>(R.id.appbar)
+        // Inside the desktop MainActivity shell, the desktop topbar already handles the status bar inset.
+        if (activity !is MainActivity) {
+            appbar?.applyTopInset()
+        }
         toolbar = view.findViewById(R.id.toolbar)
-        toolbar?.setNavigationIcon(R.drawable.ic_navigation_menu)
-        toolbar?.setNavigationContentDescription(R.string.navigation_open_drawer)
+        if (this !is ConfigurationFragment) {
+            toolbar?.setNavigationIcon(R.drawable.baseline_arrow_back_24)
+            toolbar?.setNavigationContentDescription(R.string.navigation_back)
+            toolbar?.setNavigationOnClickListener {
+                (activity as? MainActivity)?.displayFragmentWithId(R.id.nav_configuration)
+                    ?: activity?.onBackPressedDispatcher?.onBackPressed()
+            }
+        }
         // White theme: the toolbar is white, so the menu, title and navigation icon turn dark
         if (Theme.isWhiteTheme()) {
             toolbar?.apply {
                 setTitleTextColor(ContextCompat.getColor(requireContext(), R.color.black))
                 navigationIcon?.setTint(ContextCompat.getColor(requireContext(), R.color.black))
             }
-        }
-        toolbar?.setNavigationOnClickListener {
-            (activity as? MainActivity)?.binding?.drawerLayout?.openNavigation()
         }
     }
 

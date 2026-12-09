@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/desktop_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/throneSurface"
+    android:orientation="vertical">
+
+    <!-- Landscape Windows Throne Desktop Single-Row Ribbon -->
+    <LinearLayout
+        android:id="@+id/desktop_topbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/throneToolbarBg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="3dp">
+
+        <!-- 5 Throne Desktop Menu Buttons -->
+        <LinearLayout
+            android:id="@+id/btn_menu_program"
+            android:layout_width="56dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/desktop_menu_program"
+                android:src="@drawable/ic_desktop_program"
+                app:tint="@color/throne_icon_program" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/desktop_menu_program"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_menu_settings"
+            android:layout_width="56dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/desktop_menu_settings"
+                android:src="@drawable/ic_desktop_settings"
+                app:tint="@color/throne_icon_settings" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/desktop_menu_settings"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_menu_groups"
+            android:layout_width="54dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/desktop_menu_groups"
+                android:src="@drawable/ic_desktop_groups"
+                app:tint="@color/throne_icon_groups" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/desktop_menu_groups"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_menu_routing"
+            android:layout_width="56dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/desktop_menu_routing"
+                android:src="@drawable/ic_desktop_routing"
+                app:tint="@color/throne_icon_routing" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/desktop_menu_routing"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_menu_tools"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/desktop_menu_tools"
+                android:src="@drawable/ic_desktop_tools"
+                app:tint="@color/throne_icon_tools" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/desktop_menu_tools"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Square StartStopButton directly beside the 5 menu buttons (exact mainwindow.ui order!) -->
+        <io.nekohasekai.sagernet.renown.desktop.DesktopStartStopButton
+            android:id="@+id/btn_start_stop"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp" />
+
+        <!-- Stacked Tun mode + Local proxy checkboxes (exact mainwindow.ui verticalLayout_4!) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:orientation="vertical">
+
+            <CheckBox
+                android:id="@+id/cb_tun_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:text="@string/desktop_tun_mode"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="11sp" />
+
+            <CheckBox
+                android:id="@+id/cb_proxy_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:text="@string/desktop_local_proxy"
+                android:textColor="?attr/throneTextPrimary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Inline Bypass Iran + Route Preset + WARP + AdBlock controls -->
+        <HorizontalScrollView
+            android:id="@+id/desktop_control_strip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_bypass_iran"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/desktop_bypass_iran"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_route_picker"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_desktop_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="Route: Default ▾"
+                    android:textColor="?attr/throneTextPrimary"
+                    android:textSize="11.5sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <CheckBox
+                        android:id="@+id/cb_warp_mode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:text="@string/desktop_warp_short"
+                        android:textColor="?attr/throneTextPrimary"
+                        android:textSize="11sp" />
+
+                    <CheckBox
+                        android:id="@+id/cb_adblock_mode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:text="@string/desktop_adblock_short"
+                        android:textColor="?attr/throneTextPrimary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </HorizontalScrollView>
+
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/throneBorder" />
+
+    <LinearLayout
+        android:id="@+id/desktop_subscreen_bar"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:background="?attr/throneSurfaceAlt"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/btn_back_to_servers"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:background="@drawable/bg_desktop_toolbar_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="← Servers"
+            android:textColor="?attr/throneTextPrimary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/subscreen_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?attr/throneTextMuted"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/coordinator"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/fragment_holder"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <include layout="@layout/layout_monitoring_panel" />
+
+        </LinearLayout>
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <include layout="@layout/layout_desktop_statusbar" />
+
+</LinearLayout>

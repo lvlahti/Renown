@@ -16,6 +16,19 @@
          colorPrimary (white on white, dark grey on dark) -->
     <attr name="selectionChipStyle" format="reference" />
 
+    <!-- Throne Desktop semantic surface & table tokens (ThemeManager.cpp) -->
+    <attr name="throneSurface" format="color" />
+    <attr name="throneSurfaceAlt" format="color" />
+    <attr name="throneToolbarBg" format="color" />
+    <attr name="throneBorder" format="color" />
+    <attr name="throneButtonBg" format="color" />
+    <attr name="throneRunningRow" format="color" />
+    <attr name="throneRunningMark" format="color" />
+    <attr name="thronePinnedRow" format="color" />
+    <attr name="throneStatusBarBg" format="color" />
+    <attr name="throneTextPrimary" format="color" />
+    <attr name="throneTextMuted" format="color" />
+
     <!-- JSON editor preference -->
     <declare-styleable name="EditConfigPreference">
         <!-- Schema roots of the document, `|`-separated JSON pointers into assets/schema/sing-box.json ("#" = the whole config). -->

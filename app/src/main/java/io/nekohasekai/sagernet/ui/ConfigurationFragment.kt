@@ -76,7 +76,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import io.nekohasekai.sagernet.ktx.animationsEnabled
-import io.nekohasekai.sagernet.ktx.openNavigation
 
 /**
  * The profiles screen: one tab per group in `display_order` (the desktop main window's group tabs), the current tab is
@@ -227,26 +226,29 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         super.onViewCreated(view, savedInstanceState)
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
-        doubleColumn = landscape && DataStore.groupLayoutMode == 1
+        doubleColumn = false
         readProfileState()
 
         setUpToolbar()
-        setUpQuickStrip(view)
+        // In the desktop MainActivity shell, the 5-menu top bar replaces the generic Android AppBar
+        // except when running as a profile picker (select=true) or multi-selection action mode.
+        val appbar = view.findViewById<View>(R.id.appbar)
+        appbar?.isVisible = select || activity !is MainActivity
+
+        setUpDesktopTableControls(view)
         tabLayout = view.findViewById(R.id.group_tab)
         pager = view.findViewById(R.id.group_pager)
         groupProgress = view.findViewById(R.id.group_progress)
         runtimeStatus = view.findViewById(R.id.runtime_status)
         panelContainer = view.findViewById(R.id.test_panel_container)
-        tabLayout.applyInsetPadding(horizontal = true)
         runtimeStatus.applyInsetPadding(horizontal = true)
-        // the panel keeps its content above the navigation bar, the stats bar and the FAB itself
         panelContainer.applyInsetMargin(horizontal = true)
         val card = SubscriptionInfoCard(view.findViewById(R.id.subscription_card)) { GroupActions.hideCard(this, it.id) }
         card.view.applyInsetMargin(horizontal = true)
         infoCard = card
         header = ProfilesHeader(
             view as ViewGroup, view.findViewById(R.id.toolbar), tabLayout, runtimeStatus, card.view,
-            autoHide = config.screenHeightDp < COMPACT_HEIGHT_DP && !SagerNet.isTv,
+            autoHide = false,
             pinned = ::headerPinned,
             frozen = { lists.any { it.adapter.dragging } },
         )
@@ -287,7 +289,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         var restarted = false
         scope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // a new observer each time: the stopped run removes its own one late, off the main thread
                 ProfilesDbWatcher(
                     onProfiles = { onProfilesChanged() },
                     onGroups = { reloadGroups() },
@@ -301,7 +302,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                         updateGroupProgress()
                     }
                 }
-                // the card's time left, as the desktop's countdown timer
                 launch {
                     while (true) {
                         updateInfoCard()
@@ -312,7 +312,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         }
 
         if (!select) {
-            refreshQuickStrip(view)
             testPanel = TestPanelController(this, panelContainer, side = sidePanel).apply {
                 onSelectProfile = { id -> selectProfile(id, toggleOnTv = false) }
                 onSorted = { groupId, id -> revealSorted(groupId, id) }
@@ -328,59 +327,54 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                         updatePagerMargin()
                     }
                 }
-                floatingViews = (activity as? MainActivity)?.binding?.let { listOf(it.fab, it.stats) }.orEmpty()
+                floatingViews = emptyList()
                 setProfileState(selectedProxy, if (serviceStarted) currentProfile else 0L)
             }
         }
     }
 
-    private fun setUpQuickStrip(root: View) {
-        val strip = root.findViewById<View>(R.id.renown_quick_strip) ?: return
-        if (select) {
-            strip.isVisible = false
-            return
-        }
-        strip.isVisible = true
-        strip.applyInsetPadding(horizontal = true)
-        val chipMode = root.findViewById<Chip>(R.id.chip_quick_mode)
-        val chipRoute = root.findViewById<Chip>(R.id.chip_quick_route)
-        val chipExit = root.findViewById<Chip>(R.id.chip_quick_exit)
-        val chipAdblock = root.findViewById<Chip>(R.id.chip_quick_adblock)
-        val chipGroups = root.findViewById<Chip>(R.id.chip_quick_groups)
-        val chipPalette = root.findViewById<Chip>(R.id.chip_quick_palette)
+    private fun setUpDesktopTableControls(root: View) {
+        val filterBar = root.findViewById<View>(R.id.desktop_filter_bar)
+        val filterInput = root.findViewById<android.widget.EditText>(R.id.desktop_filter_input)
+        val btnFilter = root.findViewById<View>(R.id.btn_table_filter)
+        val btnColumns = root.findViewById<View>(R.id.btn_table_columns)
+        val btnGroups = root.findViewById<View>(R.id.btn_table_groups)
+        val btnFilterClear = root.findViewById<View>(R.id.btn_filter_clear)
 
-        chipMode.setOnClickListener {
-            DataStore.serviceMode = if (DataStore.serviceMode == Key.MODE_VPN) Key.MODE_PROXY else Key.MODE_VPN
-            refreshQuickStrip(root)
-            if (DataStore.serviceState.canStop) SagerNet.reloadService()
+        btnFilter?.setOnClickListener {
+            val next = filterBar?.isVisible != true
+            filterBar?.isVisible = next
+            if (next) {
+                filterInput?.requestFocus()
+            } else {
+                filterInput?.setText("")
+                query = ""
+                applyQuery()
+                updateBackCallback()
+            }
         }
-        chipRoute.setOnClickListener {
-            val usable = RouteManager.usable()
-            if (usable.isEmpty()) return@setOnClickListener
-            val currentId = RouteManager.current().id
-            val names = usable.map { it.name.ifBlank { "#${it.id}" } }.toTypedArray()
-            val checked = usable.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.menu_route)
-                .setSingleChoiceItems(names, checked) { dialog, which ->
-                    DataStore.currentRouteId = usable[which].id
-                    refreshQuickStrip(root)
-                    needReload()
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+
+        filterInput?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                query = s?.toString().orEmpty()
+                applyQuery()
+                updateBackCallback()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+
+        btnFilterClear?.setOnClickListener {
+            filterInput?.setText("")
+            filterBar?.isVisible = false
+            query = ""
+            applyQuery()
+            updateBackCallback()
         }
-        chipExit.setOnClickListener {
-            DataStore.exitThrough = if (DataStore.isWarpExit) ExitThrough.SERVER else ExitThrough.WARP
-            refreshQuickStrip(root)
-            needReload()
-        }
-        chipAdblock.setOnClickListener {
-            DataStore.adblockEnable = chipAdblock.isChecked
-            needReload()
-        }
-        chipGroups.setOnClickListener {
+
+        btnColumns?.setOnClickListener { showColumnConfigDialog() }
+
+        btnGroups?.setOnClickListener {
             GroupSwitcherDialog.show(
                 requireContext(),
                 viewLifecycleOwner.lifecycleScope,
@@ -390,19 +384,71 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 pager.setCurrentItem(idx, animationsEnabled())
             }
         }
-        chipPalette.setOnClickListener {
-            (activity as? MainActivity)?.let { CommandPaletteDialog.show(it) }
-        }
     }
 
-    private fun refreshQuickStrip(root: View? = view) {
-        if (select || root == null) return
-        root.findViewById<Chip>(R.id.chip_quick_mode)?.text =
-            if (DataStore.serviceMode == Key.MODE_VPN) getString(R.string.mode_vpn_short) else getString(R.string.mode_proxy_short)
-        root.findViewById<Chip>(R.id.chip_quick_route)?.text = RouteManager.current().name.ifBlank { getString(R.string.menu_route) }
-        root.findViewById<Chip>(R.id.chip_quick_exit)?.text =
-            if (DataStore.isWarpExit) getString(R.string.home_warp_short) else getString(R.string.home_direct_short)
-        root.findViewById<Chip>(R.id.chip_quick_adblock)?.isChecked = DataStore.adblockEnable
+    /** Throne Desktop column visibility & compact display mode configurator. */
+    fun showColumnConfigDialog() {
+        val wide = resources.configuration.screenWidthDp >= 600
+        var mask = io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.getColumnMask(wide)
+        var compact = DataStore.compactProfileRows
+
+        val entries = listOf(
+            getString(R.string.desktop_col_status) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_STATUS,
+            getString(R.string.desktop_col_type) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TYPE,
+            getString(R.string.desktop_col_address) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_ADDRESS,
+            getString(R.string.desktop_col_port) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_PORT,
+            getString(R.string.desktop_col_latency) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_LATENCY,
+            getString(R.string.desktop_col_exit) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_EXIT,
+            getString(R.string.desktop_col_speed) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_SPEED,
+            getString(R.string.desktop_col_traffic) to io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TRAFFIC,
+            getString(R.string.desktop_compact_mode) to -1,
+        )
+        val labels = entries.map { it.first }.toTypedArray()
+        val checked = BooleanArray(entries.size) { idx ->
+            val bit = entries[idx].second
+            if (bit == -1) compact else (mask and bit) != 0
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.desktop_configure_columns)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val bit = entries[which].second
+                if (bit == -1) {
+                    compact = isChecked
+                } else if (isChecked) {
+                    mask = mask or bit
+                } else {
+                    mask = mask and bit.inv()
+                }
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.setColumnMask(mask)
+                val compactChanged = DataStore.compactProfileRows != compact
+                DataStore.compactProfileRows = compact
+                lists.forEach { it.syncTableHeader() }
+                if (compactChanged) {
+                    activity?.recreate()
+                }
+            }
+            .setNeutralButton("Reset") { _, _ ->
+                io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.resetColumnMask()
+                DataStore.compactProfileRows = false
+                lists.forEach { it.syncTableHeader() }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Bridge methods invoked from Throne Desktop's top-bar Program and Groups menus. */
+    fun triggerAddManualProfile() = imports.showNewProfilePicker()
+
+    fun triggerImportClipboard() = imports.importClipboard()
+
+    fun triggerImportFile() = imports.importFromFile()
+
+    fun triggerGroupMenuAction(itemId: Int) {
+        val item = toolbar?.menu?.findItem(itemId) ?: return
+        groupMenu.onMenuItemClick(item)
     }
 
     override fun onDestroyView() {
@@ -427,9 +473,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     override fun onKeyDown(ketCode: Int, event: KeyEvent): Boolean {
-        // only pulls focus in when nothing has it: the toolbar, tabs and panel stay reachable by D-pad
         if (activity?.currentFocus == null) currentList()?.focusList()
-        // a hidden header comes back on the way up, so the toolbar and the tabs stay reachable
         if (ketCode == KeyEvent.KEYCODE_DPAD_UP) header?.show()
         return super.onKeyDown(ketCode, event)
     }
@@ -454,8 +498,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             toolbar.setNavigationOnClickListener {
                 if (selection.active) {
                     selection.finish()
-                } else {
-                    (activity as? MainActivity)?.binding?.drawerLayout?.openNavigation()
                 }
             }
         }
@@ -603,9 +645,8 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         } else {
             groups.forEachIndexed { index, group -> tabLayout.getTabAt(index)?.text = tabLabel(group) }
         }
-        val single = groups.size < 2
-        header?.tabsWanted = !single
-        toolbar?.elevation = if (single) 0f else dp2px(4).toFloat()
+        header?.tabsWanted = true
+        toolbar?.elevation = 0f
         val index = pagerAdapter.indexOf(targetGroupId).takeIf { it >= 0 } ?: 0
         if (pager.currentItem != index) pager.setCurrentItem(index, false)
         onPageShown()
@@ -775,6 +816,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     }
 
     fun onSelectionModeChanged(active: Boolean) {
+        view?.findViewById<View>(R.id.appbar)?.isVisible = active || select || activity !is MainActivity
         val toolbar = toolbar
         if (toolbar != null) {
             toolbar.menu.setGroupVisible(R.id.group_profiles_toolbar, !active)
@@ -785,7 +827,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 setNavigationIcon(R.drawable.ic_navigation_close, R.string.navigation_cancel_selection)
                 toolbar.title = resources.getQuantityString(R.plurals.profiles_selected, selection.count, selection.count)
             } else {
-                setNavigationIcon(R.drawable.ic_navigation_menu, R.string.navigation_open_drawer)
                 toolbar.setTitle(R.string.app_name)
             }
         }

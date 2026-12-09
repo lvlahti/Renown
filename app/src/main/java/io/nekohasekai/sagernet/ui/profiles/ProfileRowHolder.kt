@@ -258,13 +258,17 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
 
     private val card = view as MaterialCardView
     private val selectCheck: CheckBox = view.findViewById(R.id.select_check)
+    private val statusCell: View? = view.findViewById(R.id.col_status_cell)
+    private val statusMark: TextView? = view.findViewById(R.id.col_status_mark)
     private val name: TextView = view.findViewById(R.id.profile_name)
     private val editButton: View = view.findViewById(R.id.edit)
     private val shareButton: View = view.findViewById(R.id.share)
     private val moreButton: View = view.findViewById(R.id.more)
     private val address: TextView = view.findViewById(R.id.profile_address)
+    private val portView: TextView? = view.findViewById(R.id.col_port)
+    private val speedView: TextView? = view.findViewById(R.id.col_speed)
 
-    /** The card's [ResultLineLayout]; the compact row holds its result itself. */
+    /** The latency/result container cell. */
     private val resultLine: View? = view.findViewById(R.id.result_line)
     private val result: TextView = view.findViewById(R.id.profile_result)
     private val exitIp: TextView = view.findViewById(R.id.profile_exit_ip)
@@ -276,17 +280,24 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
     private val selectedIndicator: View = view.findViewById(R.id.selected_indicator)
     private val pinIcon: View = view.findViewById(R.id.pin_icon)
 
+    // Expandable inline detail drawer views (present on layout_profile.xml)
+    private val expandBtn: TextView? = view.findViewById(R.id.row_expand_btn)
+    private val expandDetail: View? = view.findViewById(R.id.row_expand_detail)
+    private val detailText: TextView? = view.findViewById(R.id.row_detail_text)
+    private val btnRowConnect: TextView? = view.findViewById(R.id.btn_row_connect)
+    private val btnRowEdit: TextView? = view.findViewById(R.id.btn_row_edit)
+    private val btnRowTest: TextView? = view.findViewById(R.id.btn_row_test)
+    private val btnRowShare: TextView? = view.findViewById(R.id.btn_row_share)
+    private val btnRowClone: TextView? = view.findViewById(R.id.btn_row_clone)
+
     lateinit var profile: ProxyEntity
         private set
 
-    /** The row's profile is still loading: the card is blank and ignores taps. */
     var placeholder = false
         private set
 
-    /** The bound profile, null while [placeholder] or before the first bind. */
     val boundProfile: ProxyEntity? get() = if (placeholder || !::profile.isInitialized) null else profile
 
-    /** [profile]'s texts are bound, so a state change alone rebinds only the state; false after a recycle. */
     var contentBound = false
         private set
     var boundTx = Long.MIN_VALUE
@@ -295,6 +306,7 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         private set
 
     private var detail: String? = null
+    private var rowExpanded = false
 
     init {
         view.setOnClickListener {
@@ -313,6 +325,35 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         moreButton.setOnClickListener { button ->
             boundProfile?.let { adapter.host?.itemMenu?.showMenu(button, it, adapter) }
         }
+        expandBtn?.setOnClickListener {
+            rowExpanded = !rowExpanded
+            applyExpandState()
+        }
+        btnRowConnect?.setOnClickListener {
+            val p = boundProfile ?: return@setOnClickListener
+            val host = adapter.host ?: return@setOnClickListener
+            host.onRowClick(p)
+            (host.activity as? io.nekohasekai.sagernet.ui.MainActivity)?.toggleService()
+        }
+        btnRowEdit?.setOnClickListener {
+            boundProfile?.let { adapter.host?.itemMenu?.edit(it, adapter.group) }
+        }
+        btnRowTest?.setOnClickListener {
+            val p = boundProfile ?: return@setOnClickListener
+            val host = adapter.host ?: return@setOnClickListener
+            ProfileTests.startProfiles(host, io.nekohasekai.sagernet.bg.test.TestSpec.KIND_URL, listOf(p.id), p.groupId)
+        }
+        btnRowShare?.setOnClickListener { button ->
+            boundProfile?.let { adapter.host?.itemMenu?.showShare(button, it) }
+        }
+        btnRowClone?.setOnClickListener {
+            val p = boundProfile ?: return@setOnClickListener
+            val host = adapter.host ?: return@setOnClickListener
+            host.launchIo {
+                io.nekohasekai.sagernet.database.ProfileManager.createProfile(p.groupId, p.outbound)
+            }
+        }
+
         val showError = View.OnClickListener {
             detail?.let { text -> it.context.alert(text).tryToShow() }
         }
@@ -326,47 +367,101 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         result.isFocusable = false
         exitIp.isFocusable = false
         services.isFocusable = false
-        view.findViewById<ImageView>(R.id.shareIcon).setColorFilter(Color.GRAY)
+        view.findViewById<ImageView?>(R.id.shareIcon)?.setColorFilter(Color.GRAY)
     }
 
     fun bind(profile: ProxyEntity) {
         this.profile = profile
         placeholder = false
+        rowExpanded = false
         val context = itemView.context
         name.text = profile.displayName()
         pinIcon.isVisible = adapter.isPinned(profile.id)
         type.text = TypeLabel.of(profile)
         type.setTextColor(context.getProtocolColor(profile.type))
+        applyColumnVisibility()
         bindContent()
         bindState()
+        applyExpandState()
     }
 
-    /** The address, results, service icons, traffic and error texts. */
+    private fun applyColumnVisibility() {
+        val wide = itemView.resources.configuration.screenWidthDp >= 600
+        val mask = io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.getColumnMask(wide)
+        statusCell?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_STATUS) != 0
+        type.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TYPE) != 0
+        address.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_ADDRESS) != 0
+        portView?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_PORT) != 0
+        resultLine?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_LATENCY) != 0
+        exitIp.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_EXIT) != 0
+        speedView?.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_SPEED) != 0
+        traffic.isVisible = (mask and io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.COL_TRAFFIC) != 0
+    }
+
+    private fun applyExpandState() {
+        expandBtn?.text = if (rowExpanded) "▾" else "▸"
+        expandDetail?.isVisible = rowExpanded
+        if (rowExpanded && ::profile.isInitialized) {
+            val ctx = itemView.context
+            val addr = profile.displayAddress().ifBlank { "—" }
+            val port = profile.outbound.serverPort.takeIf { it > 0 }?.toString() ?: "—"
+            val down = Formatter.formatShortFileSize(ctx, profile.rx)
+            val up = Formatter.formatShortFileSize(ctx, profile.tx)
+            val speed = listOfNotNull(
+                profile.dlSpeed?.takeIf { it.isNotBlank() }?.let { "↓$it" },
+                profile.ulSpeed?.takeIf { it.isNotBlank() }?.let { "↑$it" },
+            ).joinToString(" ").ifBlank { "—" }
+            val exitStr = listOfNotNull(
+                profile.testCountry?.takeIf { it.isNotBlank() },
+                profile.ipOut?.takeIf { it.isNotBlank() },
+            ).joinToString(" ").ifBlank { "—" }
+            detailText?.text = "Host: $addr  Port: $port  Exit: $exitStr\nSpeed: $speed  Traffic: ↓$down ↑$up"
+            val started = adapter.host?.isStartedProfile(profile.id) == true
+            btnRowConnect?.setText(if (started) R.string.stop else R.string.connect)
+        }
+    }
+
+    /** The address, port, results, exit IP, speed, service icons, traffic and error texts. */
     fun bindContent() {
-        val content = RowContent.of(itemView.context, profile, adapter)
-        address.text = content.address
-        address.isVisible = content.address.isNotEmpty()
+        val ctx = itemView.context
+        val content = RowContent.of(ctx, profile, adapter)
+        val rawAddr = profile.displayAddress()
+        val hostOnly = extractHost(rawAddr)
+        val portNum = profile.outbound.serverPort
+        address.text = hostOnly.ifBlank { "—" }
+        portView?.text = if (portNum > 0) portNum.toString() else "—"
+
         val alpha = if (content.dimmed) 0.5f else 1f
-        result.text = content.result
+        result.text = if (content.result.isNotEmpty()) content.result else "—"
         result.contentDescription = content.resultDescription
         result.alpha = alpha
-        result.isVisible = content.result.isNotEmpty()
-        exitIp.text = content.exitIp
+        testProgress.isVisible = content.testing
+        result.isVisible = !content.testing
+
+        exitIp.text = content.exitIp.ifBlank {
+            profile.testCountry?.takeIf { it.isNotBlank() }?.let { ProxyEntity.countryFlag(it) } ?: "—"
+        }
         exitIp.contentDescription = content.exitIpDescription
         exitIp.alpha = alpha
-        exitIp.isVisible = content.exitIp.isNotEmpty()
-        testProgress.isVisible = content.testing
-        resultLine?.isVisible = content.testing || content.result.isNotEmpty() || content.exitIp.isNotEmpty()
+
+        val speedText = listOfNotNull(
+            profile.dlSpeed?.takeIf { it.isNotBlank() }?.let { "↓$it" },
+            profile.ulSpeed?.takeIf { it.isNotBlank() }?.let { "↑$it" },
+        ).joinToString(" ")
+        speedView?.text = speedText.ifBlank { "—" }
+
         services.text = content.services
         services.contentDescription = content.servicesDescription
         services.alpha = alpha
         services.isVisible = content.services.isNotEmpty()
-        traffic.text = content.traffic
+
+        val totalTraffic = profile.rx + profile.tx
+        traffic.text = if (totalTraffic > 0L) Formatter.formatShortFileSize(ctx, totalTraffic) else "—"
         traffic.contentDescription = content.trafficDescription
-        traffic.isVisible = content.traffic.isNotEmpty()
+
         error.text = content.error?.let(Protocols::genFriendlyMsg)
-        error.maxLines = if (adapter.isCompact) 1 else 2
-        error.isVisible = content.error != null && !content.brief
+        error.maxLines = 2
+        error.isVisible = content.error != null
         detail = content.detail
         val failed = content.error != null
         result.isClickable = content.detail != null
@@ -376,32 +471,47 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         contentBound = true
         boundTx = profile.tx
         boundRx = profile.rx
+        if (rowExpanded) applyExpandState()
     }
 
-    /** A row whose profile is not loaded yet: an empty card of the usual height until [bind]. */
+    private fun extractHost(displayAddr: String): String {
+        val trimmed = displayAddr.trim()
+        if (trimmed.startsWith("[")) {
+            val close = trimmed.indexOf(']')
+            if (close > 1) return trimmed.substring(1, close)
+        }
+        val lastColon = trimmed.lastIndexOf(':')
+        if (lastColon > 0 && trimmed.indexOf(':') == lastColon) {
+            return trimmed.substring(0, lastColon)
+        }
+        return trimmed
+    }
+
     fun bindPlaceholder() {
         placeholder = true
         detail = null
+        rowExpanded = false
         name.text = ""
         type.text = ""
-        for (view in arrayOf(
-            address, resultLine, result, exitIp, testProgress, services, traffic, error, selectCheck, editButton,
-            shareButton, moreButton, pinIcon,
-        )) {
-            view?.isVisible = false
+        address.text = ""
+        portView?.text = ""
+        speedView?.text = ""
+        statusMark?.text = ""
+        expandDetail?.isVisible = false
+        for (view in arrayOf(testProgress, services, error, selectCheck, pinIcon)) {
+            view.isVisible = false
         }
-        applyCardColors(selected = false, checked = false)
+        applyCardColors(selected = false, started = false, checked = false, pinned = false)
         onRecycled()
     }
 
-    /** A recycled card shows no profile's texts until its next full bind. */
     fun onRecycled() {
         contentBound = false
         boundTx = Long.MIN_VALUE
         boundRx = Long.MIN_VALUE
+        rowExpanded = false
     }
 
-    /** Selection, running state, multi-select check and the row buttons. */
     fun bindState() {
         val host = adapter.host ?: return
         val id = boundProfile?.id ?: return
@@ -409,50 +519,73 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         val buttons = !host.select && !selecting
         selectCheck.isVisible = selecting
         selectCheck.isChecked = selecting && host.selection.isChecked(id)
-        editButton.isVisible = buttons && !adapter.isCompact && !adapter.isCompactRow
-        shareButton.isVisible = buttons && !adapter.isCompact && !adapter.isCompactRow
         moreButton.isVisible = buttons
-        applyCardColors(host.isSelectedProfile(id), selectCheck.isChecked)
+        val selected = host.isSelectedProfile(id)
+        val started = host.isStartedProfile(id)
+        val pinned = adapter.isPinned(id)
+
+        statusMark?.isVisible = !selecting
+        if (!selecting) {
+            val pos = bindingAdapterPosition
+            statusMark?.text = when {
+                started -> "✓"
+                selected -> "●"
+                pos >= 0 -> "${pos + 1}"
+                else -> ""
+            }
+            statusMark?.setTextColor(
+                itemView.context.getColorAttr(
+                    if (started || selected) R.attr.throneRunningMark else R.attr.throneTextMuted
+                )
+            )
+        }
+        name.setTypeface(null, if (started || selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        applyCardColors(selected, started, selectCheck.isChecked, pinned)
+        if (rowExpanded) applyExpandState()
     }
 
-    private fun applyCardColors(selected: Boolean, checked: Boolean) {
+    private fun applyCardColors(selected: Boolean, started: Boolean, checked: Boolean, pinned: Boolean) {
         val context = card.context
-        selectedIndicator.isVisible = selected
-        // The shadow does not show on OLED black, so that theme outlines the card instead
-        val stroke = context.getColorAttr(R.attr.profileCardStrokeColor)
-        if (stroke != 0) card.strokeColor = stroke
-        card.strokeWidth = if (stroke != 0) context.resources.getDimensionPixelSize(R.dimen.card_stroke_width) else 0
-        card.cardElevation = context.resources.getDimension(R.dimen.profile_card_elevation_classic)
-        card.setCardBackgroundColor(cardBackground(context, selected, checked))
+        selectedIndicator.isVisible = selected || started
+        card.radius = 0f
+        card.cardElevation = 0f
+        card.strokeWidth = 0
+        val pos = bindingAdapterPosition.coerceAtLeast(0)
+        val base = context.getColorAttr(
+            if (pos % 2 == 1) R.attr.throneSurfaceAlt else R.attr.throneSurface
+        )
+        var bg = base
+        if (pinned) {
+            bg = ColorUtils.compositeColors(context.getColorAttr(R.attr.thronePinnedRow), bg)
+        }
+        if (started || selected) {
+            bg = context.getColorAttr(R.attr.throneRunningRow)
+        }
+        if (checked) {
+            val accent = context.getColorAttr(R.attr.throneRunningMark)
+            bg = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 64), bg)
+        }
+        card.setCardBackgroundColor(bg)
     }
 
     companion object {
-        /** The surface, tinted for the selected profile and again for a checked row. */
         @ColorInt
         private fun cardBackground(context: Context, selected: Boolean, checked: Boolean): Int {
-            var background = context.getColorAttr(R.attr.colorSurface)
+            var background = context.getColorAttr(R.attr.throneSurface)
             if (selected) {
-                val primary = context.getColorAttr(R.attr.selectedColorPrimary)
-                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, 20), background)
+                background = context.getColorAttr(R.attr.throneRunningRow)
             }
             if (checked) {
-                val accent = context.getColorAttr(R.attr.colorAccent)
-                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 48), background)
+                val accent = context.getColorAttr(R.attr.throneRunningMark)
+                background = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(accent, 64), background)
             }
             return background
         }
 
-        /**
-         * Latency colours readable on every card background: plain (with the elevation overlay a dark theme paints
-         * on the bare surface), selected, checked and both.
-         */
         fun latencyColors(context: Context): LatencyColors {
-            val elevation = context.resources.getDimension(R.dimen.profile_card_elevation_classic)
-            val plain = ElevationOverlayProvider(context)
-                .compositeOverlayIfNeeded(cardBackground(context, selected = false, checked = false), elevation)
             return LatencyColors.text(
                 context,
-                plain,
+                cardBackground(context, selected = false, checked = false),
                 cardBackground(context, selected = true, checked = false),
                 cardBackground(context, selected = false, checked = true),
                 cardBackground(context, selected = true, checked = true),

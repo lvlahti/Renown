@@ -55,6 +55,19 @@
         <item name="dialogButtonColor">?attr/primaryOrTextPrimary</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.SagerNet</item>
 
+        <!-- Throne Desktop default semantic tokens -->
+        <item name="throneSurface">@color/throne_default_surface</item>
+        <item name="throneSurfaceAlt">@color/throne_default_surface_alt</item>
+        <item name="throneToolbarBg">@color/throne_default_toolbar_bg</item>
+        <item name="throneBorder">@color/throne_default_border</item>
+        <item name="throneButtonBg">@color/throne_default_button_bg</item>
+        <item name="throneRunningRow">@color/throne_default_running_row</item>
+        <item name="throneRunningMark">@color/throne_default_running_mark</item>
+        <item name="thronePinnedRow">@color/throne_default_pinned_row</item>
+        <item name="throneStatusBarBg">@color/throne_default_statusbar_bg</item>
+        <item name="throneTextPrimary">@color/throne_default_text_primary</item>
+        <item name="throneTextMuted">@color/throne_default_text_muted</item>
+
     </style>
 
     <style name="Theme.SagerNet.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
@@ -73,6 +86,17 @@
         <item name="primaryOrTextPrimary">?colorPrimary</item>
 
         <item name="selectedColorPrimary">?colorPrimary</item>
+        <item name="throneSurface">@color/throne_default_surface</item>
+        <item name="throneSurfaceAlt">@color/throne_default_surface_alt</item>
+        <item name="throneToolbarBg">@color/throne_default_toolbar_bg</item>
+        <item name="throneBorder">@color/throne_default_border</item>
+        <item name="throneButtonBg">@color/throne_default_button_bg</item>
+        <item name="throneRunningRow">@color/throne_default_running_row</item>
+        <item name="throneRunningMark">@color/throne_default_running_mark</item>
+        <item name="thronePinnedRow">@color/throne_default_pinned_row</item>
+        <item name="throneStatusBarBg">@color/throne_default_statusbar_bg</item>
+        <item name="throneTextPrimary">@color/throne_default_text_primary</item>
+        <item name="throneTextMuted">@color/throne_default_text_muted</item>
         <item name="actionBarTheme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
         <item name="tabTextColor">#99FFFFFF</item>
         <item name="tabSelectedTextColor">@color/white</item>
@@ -712,29 +736,64 @@
 
     <style name="Theme.SagerNet.Dialog.Monet" parent="Theme.SagerNet.Dialog" />
 
-    <!-- Authentic Throne Desktop Themes (ThemeManager.cpp) -->
+    <!-- Authentic Throne Desktop Themes (ThemeManager.cpp exact palettes) -->
     <style name="Theme.SagerNet.ThroneQDark">
         <item name="colorPrimary">@color/throne_qdark_primary</item>
         <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
-        <item name="colorAccent">@color/throne_qdark_accent</item>
+        <item name="colorAccent">@color/throne_qdark_running_mark</item>
+        <item name="colorSurface">@color/throne_qdark_bg</item>
+        <item name="android:colorBackground">@color/throne_qdark_bg</item>
+        <item name="android:windowBackground">@color/throne_qdark_bg</item>
+        <item name="android:textColorPrimary">@color/throne_qdark_text</item>
+        <item name="android:textColorSecondary">@color/throne_qdark_muted</item>
         <item name="cardElevatedSurfaceColor">@color/throne_qdark_card</item>
-        <item name="dialogButtonColor">#6FC0FF</item>
+        <item name="dialogButtonColor">@color/throne_qdark_running_mark</item>
+        <item name="throneSurface">@color/throne_qdark_bg</item>
+        <item name="throneSurfaceAlt">@color/throne_qdark_alt</item>
+        <item name="throneToolbarBg">@color/throne_qdark_toolbar</item>
+        <item name="throneBorder">@color/throne_qdark_border</item>
+        <item name="throneButtonBg">@color/throne_qdark_button</item>
+        <item name="throneRunningRow">@color/throne_qdark_running_row</item>
+        <item name="throneRunningMark">@color/throne_qdark_running_mark</item>
+        <item name="throneStatusBarBg">@color/throne_qdark_dark</item>
+        <item name="throneTextPrimary">@color/throne_qdark_text</item>
+        <item name="throneTextMuted">@color/throne_qdark_muted</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.ThroneQDark">
         <item name="colorPrimary">@color/throne_qdark_primary</item>
         <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
-        <item name="colorAccent">@color/throne_qdark_accent</item>
+        <item name="colorAccent">@color/throne_qdark_running_mark</item>
         <item name="cardElevatedSurfaceColor">@color/throne_qdark_card</item>
-        <item name="dialogButtonColor">#6FC0FF</item>
+        <item name="dialogButtonColor">@color/throne_qdark_running_mark</item>
+        <item name="throneSurface">@color/throne_qdark_bg</item>
+        <item name="throneSurfaceAlt">@color/throne_qdark_alt</item>
+        <item name="throneBorder">@color/throne_qdark_border</item>
+        <item name="throneTextPrimary">@color/throne_qdark_text</item>
+        <item name="throneTextMuted">@color/throne_qdark_muted</item>
     </style>
 
     <style name="Theme.SagerNet.ThroneBlackSoft">
         <item name="colorPrimary">@color/throne_blacksoft_primary</item>
         <item name="colorPrimaryDark">@color/throne_blacksoft_dark</item>
         <item name="colorAccent">@color/throne_blacksoft_accent</item>
+        <item name="colorSurface">@color/throne_blacksoft_primary</item>
+        <item name="android:colorBackground">@color/throne_blacksoft_primary</item>
+        <item name="android:windowBackground">@color/throne_blacksoft_primary</item>
+        <item name="android:textColorPrimary">@color/throne_blacksoft_text</item>
+        <item name="android:textColorSecondary">@color/throne_blacksoft_muted</item>
         <item name="cardElevatedSurfaceColor">@color/throne_blacksoft_card</item>
-        <item name="dialogButtonColor">#5AB0FF</item>
+        <item name="dialogButtonColor">@color/throne_blacksoft_accent</item>
+        <item name="throneSurface">@color/throne_blacksoft_primary</item>
+        <item name="throneSurfaceAlt">@color/throne_blacksoft_alt</item>
+        <item name="throneToolbarBg">@color/throne_blacksoft_toolbar</item>
+        <item name="throneBorder">@color/throne_blacksoft_border</item>
+        <item name="throneButtonBg">@color/throne_blacksoft_button</item>
+        <item name="throneRunningRow">@color/throne_blacksoft_running_row</item>
+        <item name="throneRunningMark">@color/throne_blacksoft_running_mark</item>
+        <item name="throneStatusBarBg">@color/throne_blacksoft_dark</item>
+        <item name="throneTextPrimary">@color/throne_blacksoft_text</item>
+        <item name="throneTextMuted">@color/throne_blacksoft_muted</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.ThroneBlackSoft">
@@ -742,7 +801,12 @@
         <item name="colorPrimaryDark">@color/throne_blacksoft_dark</item>
         <item name="colorAccent">@color/throne_blacksoft_accent</item>
         <item name="cardElevatedSurfaceColor">@color/throne_blacksoft_card</item>
-        <item name="dialogButtonColor">#5AB0FF</item>
+        <item name="dialogButtonColor">@color/throne_blacksoft_accent</item>
+        <item name="throneSurface">@color/throne_blacksoft_primary</item>
+        <item name="throneSurfaceAlt">@color/throne_blacksoft_alt</item>
+        <item name="throneBorder">@color/throne_blacksoft_border</item>
+        <item name="throneTextPrimary">@color/throne_blacksoft_text</item>
+        <item name="throneTextMuted">@color/throne_blacksoft_muted</item>
     </style>
 
     <style name="Theme.SagerNet.ThroneFlatGray">
@@ -750,6 +814,16 @@
         <item name="colorPrimaryDark">@color/throne_flatgray_dark</item>
         <item name="colorAccent">@color/throne_flatgray_accent</item>
         <item name="cardElevatedSurfaceColor">@color/throne_flatgray_card</item>
+        <item name="throneSurface">@color/white</item>
+        <item name="throneSurfaceAlt">@color/throne_flatgray_alt</item>
+        <item name="throneToolbarBg">@color/throne_flatgray_button</item>
+        <item name="throneBorder">@color/throne_flatgray_border</item>
+        <item name="throneButtonBg">@color/throne_flatgray_button</item>
+        <item name="throneRunningRow">@color/throne_flatgray_running_row</item>
+        <item name="throneRunningMark">@color/throne_flatgray_primary</item>
+        <item name="throneStatusBarBg">@color/throne_flatgray_button</item>
+        <item name="throneTextPrimary">@color/throne_flatgray_text</item>
+        <item name="throneTextMuted">@color/throne_flatgray_muted</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.ThroneFlatGray">
@@ -764,6 +838,16 @@
         <item name="colorPrimaryDark">@color/throne_lightblue_dark</item>
         <item name="colorAccent">@color/throne_lightblue_accent</item>
         <item name="cardElevatedSurfaceColor">@color/throne_lightblue_card</item>
+        <item name="throneSurface">@color/throne_lightblue_surface</item>
+        <item name="throneSurfaceAlt">@color/throne_lightblue_alt</item>
+        <item name="throneToolbarBg">@color/throne_lightblue_button</item>
+        <item name="throneBorder">@color/throne_lightblue_border</item>
+        <item name="throneButtonBg">@color/throne_lightblue_button</item>
+        <item name="throneRunningRow">@color/throne_lightblue_running_row</item>
+        <item name="throneRunningMark">@color/throne_lightblue_primary</item>
+        <item name="throneStatusBarBg">@color/throne_lightblue_alt</item>
+        <item name="throneTextPrimary">@color/throne_lightblue_text</item>
+        <item name="throneTextMuted">@color/throne_lightblue_muted</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.ThroneLightBlue">
@@ -778,6 +862,16 @@
         <item name="colorPrimaryDark">@color/throne_softpink_dark</item>
         <item name="colorAccent">@color/throne_softpink_accent</item>
         <item name="cardElevatedSurfaceColor">@color/throne_softpink_card</item>
+        <item name="throneSurface">@color/throne_softpink_surface</item>
+        <item name="throneSurfaceAlt">@color/throne_softpink_alt</item>
+        <item name="throneToolbarBg">@color/throne_softpink_button</item>
+        <item name="throneBorder">@color/throne_softpink_border</item>
+        <item name="throneButtonBg">@color/throne_softpink_button</item>
+        <item name="throneRunningRow">@color/throne_softpink_running_row</item>
+        <item name="throneRunningMark">@color/throne_softpink_primary</item>
+        <item name="throneStatusBarBg">@color/throne_softpink_alt</item>
+        <item name="throneTextPrimary">@color/throne_softpink_text</item>
+        <item name="throneTextMuted">@color/throne_softpink_muted</item>
     </style>
 
     <style name="Theme.SagerNet.Dialog.ThroneSoftPink">
@@ -789,8 +883,8 @@
 
     <style name="Theme.Start" parent="Theme.MaterialComponents.DayNight">
         <item name="android:windowBackground">@drawable/launch_screen_renown</item>
-        <item name="android:statusBarColor">@color/renown_splash_bg</item>
-        <item name="android:navigationBarColor">@color/renown_splash_bg</item>
+        <item name="android:statusBarColor">@color/throne_qdark_bg</item>
+        <item name="android:navigationBarColor">@color/throne_qdark_bg</item>
         <item name="colorPrimary">@color/throne_qdark_primary</item>
         <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
         <item name="android:backgroundDimEnabled">false</item>

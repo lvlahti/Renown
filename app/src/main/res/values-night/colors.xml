@@ -40,6 +40,19 @@
     <color name="dialog_button_brown">#BCAAA4</color>
     <color name="dialog_button_blue_grey">#B0BEC5</color>
 
+    <!-- Default desktop surface tokens (night) -->
+    <color name="throne_default_surface">#19232D</color>
+    <color name="throne_default_surface_alt">#202D3A</color>
+    <color name="throne_default_toolbar_bg">#1E2A36</color>
+    <color name="throne_default_border">#32414B</color>
+    <color name="throne_default_button_bg">#2D3D4E</color>
+    <color name="throne_default_running_row">#2E4A62</color>
+    <color name="throne_default_running_mark">#6FC0FF</color>
+    <color name="throne_default_pinned_row">#282E7D32</color>
+    <color name="throne_default_statusbar_bg">#141C24</color>
+    <color name="throne_default_text_primary">#DFE1E2</color>
+    <color name="throne_default_text_muted">#9DA9B5</color>
+
     <!-- Throne Desktop themes in night mode -->
     <color name="throne_qdark_card">#22303D</color>
     <color name="throne_blacksoft_card">#4E4E4E</color>
