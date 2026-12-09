@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,7 +65,7 @@ class VpnConsentTest {
 
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        ActivityScenario.launch<MainActivity>(intent).use {
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             try {
                 pressConnect()
                 pressSystemButton(systemPackage, "button2")
@@ -82,6 +83,15 @@ class VpnConsentTest {
                 pressConnect()
                 assertConnected()
                 assertFalse("Reconnect must reuse the Android consent", device.hasObject(By.pkg(systemPackage)))
+
+                // A real device reported a crash/share loop when reopening while connected.
+                scenario.moveToState(Lifecycle.State.CREATED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                assertConnected()
+                scenario.recreate()
+                assertConnected()
+                assertNotNull("Main UI must survive recreation while connected",
+                    device.wait(Until.findObject(By.res(context.packageName, "btn_start_stop")), 10_000))
 
                 runBlocking {
                     assertEquals(1, SubscriptionClient.importText(profileLink("AfterConsent"), group.id).count)
