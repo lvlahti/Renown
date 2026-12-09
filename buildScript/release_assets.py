@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Collects the per-ABI release APKs of one build into a directory ready for a GitHub release: the APKs, SHA256SUMS and
-throne-update.json, the manifest the in-app updater reads (io.nekohasekai.sagernet.update.UpdateChecker).
+throid-update.json, the manifest the in-app updater reads (io.nekohasekai.sagernet.update.UpdateChecker).
 
 Usage: release_assets.py <apk-dir> <dist-dir> <stable|preview>
 
@@ -162,10 +162,10 @@ def main():
             checksum_lines.append(f"{uni_digest}  {uni_apk.name}\n")
 
     (dist / "SHA256SUMS").write_text("".join(checksum_lines), newline="\n")
-    # renown-update.json is the in-app updater manifest; only the stable channel publishes the Releases the
+    # throid-update.json is the in-app updater manifest; only the stable channel publishes the Releases the
     # updater reads, so preview artifacts carry the APKs and SHA256SUMS only.
     if channel != "stable":
-        print(f"channel {channel}: skipped renown-update.json")
+        print(f"channel {channel}: skipped throid-update.json")
         return
     update = {
         "schema": 1,
@@ -178,6 +178,8 @@ def main():
         "signerSha256": manifest["signerSha256"],
         "assets": assets,
     }
+    (dist / "throid-update.json").write_text(json.dumps(update, indent=2) + "\n", newline="\n")
+    # Preserve the legacy filename so installed Renown clients can upgrade.
     (dist / "renown-update.json").write_text(json.dumps(update, indent=2) + "\n", newline="\n")
     print(json.dumps(update, indent=2))
 

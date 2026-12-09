@@ -116,10 +116,10 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                             MaterialAboutActionItem.Builder()
                                 .icon(R.drawable.ic_baseline_code_24)
                                 .text(R.string.github)
-                                .subText("lvlahti/Renown")
+                                .subText("lvlahti/Throid")
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://github.com/lvlahti/Renown"
+                                        "https://github.com/lvlahti/Throid"
                                     )
                                 }
                                 .build())

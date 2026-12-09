@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="docs/assets/renown-logo.png" alt="Renown Logo" width="128" height="128" />
+  <img src="docs/assets/renown-logo.png" alt="Throid Logo" width="128" height="128" />
 </p>
 
-<h1 align="center">Renown</h1>
+<h1 align="center">Throid</h1>
 
 <p align="center">
   <strong>Throne Desktop redesigned natively for Android</strong> — powered by <code>ThroneCore</code> (<code>sing-box</code> + <code>Xray-core</code>)
 </p>
 
-**Renown** is a full-featured, open-source, native Android VPN and proxy client that recreates the recognizable structure, menus, server table, routing presets, settings hierarchy, and integrated monitoring workstation of **Throne Desktop** (`throneproj/Throne`) on the native Android & `ThroneCore` foundation of **Throne for Android** (`throneproj/ThroneForAndroid`).
+**Throid** is a full-featured, open-source, native Android VPN and proxy client that recreates the recognizable structure, menus, server table, routing presets, settings hierarchy, and integrated monitoring workstation of **Throne Desktop** (`throneproj/Throne`) on the native Android & `ThroneCore` foundation of **Throne for Android** (`throneproj/ThroneForAndroid`).
 
-> **Independent Derivative Notice:** Renown (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Renown](https://github.com/lvlahti/Renown). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
+> **Independent Derivative Notice:** Throid (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Throid](https://github.com/lvlahti/Throid). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
 
 ---
 
@@ -69,7 +69,7 @@ Android shows its VPN permission dialog the first time you choose **Connect** in
 | --- | --- |
 | [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md) | Official green logo provenance, asset generation, and third-party artwork/trademark notices |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Two-process architecture, `ThroneCore.aar` JNI/Go bridge, Room DB, AIDL IPC |
-| [docs/FEATURE_PARITY.md](docs/FEATURE_PARITY.md) | Complete Throne Desktop vs. Renown feature-parity matrix |
+| [docs/FEATURE_PARITY.md](docs/FEATURE_PARITY.md) | Complete Throne Desktop vs. Throid feature-parity matrix |
 | [docs/UI_UX.md](docs/UI_UX.md) | Visual identity, Desktop theme tokens, mobile adaptation guide |
 | [docs/BUG_FIXES.md](docs/BUG_FIXES.md) | Audited upstream bugs, root causes, fixes, and regression tests |
 | [docs/BUILD.md](docs/BUILD.md) | Building `ThroneCore.aar` and APKs locally and in GitHub Actions |
@@ -85,9 +85,9 @@ Android shows its VPN permission dialog the first time you choose **Connect** in
 
 ## Upstream Attribution & License
 
-Renown is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE).
+Throid is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE).
 
-Renown builds upon the outstanding open-source work of:
+Throid builds upon the outstanding open-source work of:
 - [Throne Desktop](https://github.com/throneproj/Throne) (GPL-3.0)
 - [Throne for Android](https://github.com/throneproj/ThroneForAndroid) (GPL-3.0)
 - [sing-box](https://github.com/SagerNet/sing-box) & [throneproj/sing-box](https://github.com/throneproj/sing-box) (GPL-3.0)

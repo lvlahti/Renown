@@ -38,7 +38,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 4. Plaintext Secrets Exposed via Android Cloud Backup (`allowBackup="true"`)
 
-- **Upstream Reference:** Renown Security Audit (`AndroidManifest.xml`, `backup_rules.xml`, `backup_descriptor.xml`)
+- **Upstream Reference:** Throid Security Audit (`AndroidManifest.xml`, `backup_rules.xml`, `backup_descriptor.xml`)
 - **Root Cause:** `android:allowBackup="true"` explicitly included `sager_net.db` and `sager_net.db-wal` in `<cloud-backup>` and `<device-transfer>`, uploading plaintext proxy credentials, UUIDs, WireGuard/SSH private keys, WebDAV passwords, inbound passwords, and API secrets to cloud backup.
 - **Affected Components:** `AndroidManifest.xml`, `res/xml/backup_rules.xml`, `res/xml/backup_descriptor.xml`
 - **Implemented Fix:** Set `android:allowBackup="false"`, `android:fullBackupOnly="false"`, and explicitly excluded all databases and shared preferences in `backup_rules.xml` and `backup_descriptor.xml`.
@@ -48,7 +48,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 5. Unredacted Core Configs Logged to Disk (`core.log`)
 
-- **Upstream Reference:** Renown Security Audit (`ProxyInstance.kt`)
+- **Upstream Reference:** Throid Security Audit (`ProxyInstance.kt`)
 - **Root Cause:** `ProxyInstance.buildConfig()` called `Logs.d(config.coreConfig)` and `Logs.d(config.xrayConfig)` directly, persisting unredacted passwords, UUIDs, private keys, and secrets to `filesDir/core.log` when debug/trace logging was active.
 - **Affected Components:** `app/src/main/java/io/nekohasekai/sagernet/bg/proto/ProxyInstance.kt`
 - **Implemented Fix:** Passed both configs through `LogRedactor(hideDestinations = false).redact(...)` before logging.
@@ -59,7 +59,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 6. Global Cleartext HTTP Permitted (`network_security_config.xml`)
 
-- **Upstream Reference:** Renown Security Audit
+- **Upstream Reference:** Throid Security Audit
 - **Root Cause:** `<base-config cleartextTrafficPermitted="true"/>` disabled Android cleartext protection app-wide.
 - **Affected Components:** `app/src/main/res/xml/network_security_config.xml`
 - **Implemented Fix:** Enforced `<base-config cleartextTrafficPermitted="false">` trusting system CAs, scoping cleartext strictly to `127.0.0.1`, `localhost`, and `ip-api.com`.
@@ -69,7 +69,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 7. Clash YAML Deep Nesting DoS (`StackOverflowError`, CVE-2022-25857)
 
-- **Upstream Reference:** Renown Security Audit (`ClashYaml.kt`)
+- **Upstream Reference:** Throid Security Audit (`ClashYaml.kt`)
 - **Root Cause:** `StreamingRead.compose()` and `convert()` recursed over YAML structures without a nesting depth limit on SnakeYAML 1.30, allowing crafted deeply nested YAML subscriptions to crash the `:bg` process with `StackOverflowError`.
 - **Affected Components:** `app/src/main/java/io/nekohasekai/sagernet/outbound/import/ClashYaml.kt`
 - **Implemented Fix:** Added `MAX_NESTING_DEPTH = 64` guard in both `StreamingRead.compose()` and `convert()`, plus `LoaderOptions().maxAliasesForCollections = 50`.
@@ -80,7 +80,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 8. Exported `BootReceiver` and `QuickToggleShortcut` Input Hardening
 
-- **Upstream Reference:** Renown Security Audit (`BootReceiver.kt`, `QuickToggleShortcut.kt`)
+- **Upstream Reference:** Throid Security Audit (`BootReceiver.kt`, `QuickToggleShortcut.kt`)
 - **Root Cause:** `BootReceiver.onReceive()` matched `else -> true` for arbitrary Intent actions; `QuickToggleShortcut` wrote arbitrary `profile` IDs into `DataStore.selectedProxy` without checking DB existence.
 - **Affected Components:** `BootReceiver.kt`, `QuickToggleShortcut.kt`
 - **Implemented Fix:** Restricted `BootReceiver` strictly to `Intent.ACTION_BOOT_COMPLETED`; validated `profileId` exists in `SagerDatabase.proxyDao` in `QuickToggleShortcut`.
@@ -90,7 +90,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 9. `MessageStore` Static `Snackbar` Activity Memory Leak
 
-- **Upstream Reference:** Renown Audit (`MessageStore.kt`)
+- **Upstream Reference:** Throid Audit (`MessageStore.kt`)
 - **Root Cause:** Static `MessageStore.snackbar` held a strong reference to `Snackbar` (which retains `android.R.id.content` and the host `Activity`) and was never cleared on dismiss.
 - **Affected Components:** `app/src/main/java/io/nekohasekai/sagernet/ui/MessageStore.kt`
 - **Implemented Fix:** Stored `Snackbar` inside `WeakReference`, guarded against finishing/destroyed activities, and cleared the reference in `Snackbar.Callback.onDismissed`.
@@ -100,7 +100,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 10. `ProxyService` Binder & CoroutineScope Leak on Destroy
 
-- **Upstream Reference:** Renown Audit (`ProxyService.kt`)
+- **Upstream Reference:** Throid Audit (`ProxyService.kt`)
 - **Root Cause:** `ProxyService` did not override `onDestroy()`, leaking `data.binder`'s `CoroutineScope`, `RemoteCallbackList`, and `DataStore.baseService`.
 - **Affected Components:** `app/src/main/java/io/nekohasekai/sagernet/bg/ProxyService.kt`
 - **Implemented Fix:** Overrode `onDestroy()` to clear `DataStore.baseService` (if `=== this`) and call `data.binder.close()`.
@@ -110,7 +110,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 11. `BaseService.stopRunner()` Premature Global Ref Clear & Empty `persistStats()`
 
-- **Upstream Reference:** Renown Audit (`BaseService.kt`, `TrafficLooper.kt`)
+- **Upstream Reference:** Throid Audit (`BaseService.kt`, `TrafficLooper.kt`)
 - **Root Cause:** `DataStore.baseService = null; DataStore.vpnService = null` ran before the `if (data.state == State.Stopping) return` guard and before `killProcesses()` finished, racing with `protect(fd)` during teardown/restart. Additionally, `persistStats()` on `ACTION_SHUTDOWN` was an empty TODO stub.
 - **Affected Components:** `BaseService.kt`, `TrafficLooper.kt`
 - **Implemented Fix:** Deferred clearing `DataStore.baseService`/`vpnService` until after `killProcesses()` when `!startInPlace`, and implemented `persistStats()` via `TrafficLooper.flushToDatabase()`.
@@ -120,7 +120,7 @@ This document records every upstream bug, security vulnerability, and reliabilit
 
 ## 12. `ServiceNotification.show()` vs. `destroy()` Race Condition
 
-- **Upstream Reference:** Renown Audit (`ServiceNotification.kt`)
+- **Upstream Reference:** Throid Audit (`ServiceNotification.kt`)
 - **Root Cause:** `show()` did not check `if (closed)` before calling `startForeground()`, and `destroy()` did not guard against duplicate `unregisterReceiver()`.
 - **Affected Components:** `ServiceNotification.kt`
 - **Implemented Fix:** Added `if (closed) return@useBuilder` inside `show()`, made `destroy()` idempotent, and wrapped `unregisterReceiver(this)` in `runCatching`.

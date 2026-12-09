@@ -1,12 +1,12 @@
 # Known Issues & Platform Limitations
 
-Renown strives for complete transparency about Android platform constraints and remaining limitations compared with Throne Desktop.
+Throid strives for complete transparency about Android platform constraints and remaining limitations compared with Throne Desktop.
 
 ## Android Platform Limitations (Inherently Different from Windows Desktop)
 
 1. **System-Wide Firewall Kill Switch (`core/internal/guard`)**:
    - Windows Throne uses Windows Filtering Platform (WFP); Linux uses `nftables`; macOS uses `pfctl`. Non-root Android apps cannot install OS-level packet filters.
-   - **Android Equivalent**: Enable Android's native **Always-on VPN** and **Block connections without VPN (Lockdown)** in system VPN settings (accessible directly from Renown **Settings → General → Always-on VPN**).
+   - **Android Equivalent**: Enable Android's native **Always-on VPN** and **Block connections without VPN (Lockdown)** in system VPN settings (accessible directly from Throid **Settings → General → Always-on VPN**).
 2. **Extra Core (`extracore`) External Binaries**:
    - Android 10+ (API 29+) enforces W^X (`noexec` on app writable directories), preventing execution of arbitrary user-supplied binaries. Unsupported on Android.
 3. **Tailscale Endpoint & Auxiliary Routing VPN Endpoints**:
