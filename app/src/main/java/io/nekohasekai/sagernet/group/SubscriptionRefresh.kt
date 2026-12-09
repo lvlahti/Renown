@@ -486,6 +486,49 @@ internal object SubscriptionRefresh {
         return ImportResult(target, count, reported = true)
     }
 
+    /** Outcome of [importDocumentsDirect], safe to execute in the main process without :bg IPC. */
+    internal data class LocalImportResult(
+        val gid: Long,
+        val count: Int,
+        val reportTitle: String?,
+        val reportText: String?,
+    )
+
+    /**
+     * Pure-Kotlin + Room local document import used only as a resilience fallback when an OEM ROM
+     * blocks binding to `:bg` [io.nekohasekai.sagernet.bg.CoreService] before VPN permission is granted.
+     */
+    internal suspend fun importDocumentsDirect(
+        gid: Long,
+        documents: List<String>,
+        fileNames: List<String> = emptyList(),
+    ): LocalImportResult {
+        val target = if (gid > 0) gid else GroupRepo.currentId()
+        val sink = ImportSink(target, null)
+        val report = ImportReport()
+        Logs.i(">>>>>>>> " + str(R.string.subs_processing) + " (local fallback)")
+        for ((i, document) in documents.withIndex()) {
+            val result = parse(document, fileNames.getOrElse(i) { "" })
+            report.addAll(result.reports)
+            for (outbound in result.outbounds) sink.add(outbound)
+        }
+        sink.flush()
+        Logs.i(">>>>>>>> " + str(R.string.subs_process_complete))
+        val count = sink.stored()
+        report.setImported(count)
+        val lost = sink.entries.size - count
+        if (lost > 0) report.addFatal(vplural(R.plurals.validation_import_not_saved, lost))
+        if (count == 0 && !report.hasProblems()) {
+            report.addFatal(vtr(R.string.validation_import_none))
+        }
+        if (!report.hasProblems()) {
+            Logs.i(str(R.string.subs_imported, count))
+            return LocalImportResult(target, count, null, null)
+        }
+        logImportReport(report)
+        return LocalImportResult(target, count, vtr(R.string.validation_import_title), report.text())
+    }
+
     /** afterCountryTest (GroupUpdater.cpp): the final pass of the country rules, then the URL test it held back. */
     suspend fun afterCountryTest(gid: Long) {
         val group = GroupRepo.get(gid) ?: return

@@ -109,13 +109,6 @@
         </item>
 
         <item
-            android:id="@+id/action_layout"
-            android:icon="@drawable/ic_baseline_grid_view_24"
-            android:title="@string/layout_double_column"
-            android:visible="false"
-            app:showAsAction="ifRoom" />
-
-        <item
             android:id="@+id/action_misc"
             android:icon="@drawable/ic_baseline_more_vert_24"
             android:title="@string/profiles_more_options"

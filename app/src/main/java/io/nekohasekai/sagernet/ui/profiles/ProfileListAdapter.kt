@@ -94,14 +94,8 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     val groupId = fragment.groupId
     val host: ConfigurationFragment? get() = fragment.host
 
-    /** The compact card of double column mode. */
-    val isCompact: Boolean get() = fragment.isCompact
-
-    /** The one-line rows of compactProfileRows (layout_profile_compact). */
+    /** The dense 28dp rows of compactProfileRows (layout_profile_compact). */
     val isCompactRow: Boolean get() = fragment.isCompactRow
-
-    /** Cards side by side: a grid row pairs their heights. */
-    private val multiColumn: Boolean get() = fragment.isMultiColumn
 
     var group: ProxyGroup? = null
         private set
@@ -584,8 +578,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         ids.clear()
         ids.addAll(next)
         positions = null
-        // grid rows re-pair after any insert/remove, which changes the neighbour alignment
-        if (multiColumn || old.isEmpty() || old.size + next.size > DIFF_LIMIT) {
+        if (old.isEmpty() || old.size + next.size > DIFF_LIMIT) {
             notifyDataSetChanged()
             return
         }
@@ -750,7 +743,7 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
         } else {
             ids.count { it in pinned }
         }
-        val edge = if (multiColumn || block <= 0 || block >= ids.size) 0L else ids[block - 1]
+        val edge = if (block <= 0 || block >= ids.size) 0L else ids[block - 1]
         if (edge == pinEdge) return
         pinEdge = edge
         val list = fragment.list
@@ -824,7 +817,6 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
     }
 
     /** The shown order is the dropped one: [id] lands next to [target], pinned when [pin] (Group::MoveProfile). */
-    @SuppressLint("NotifyDataSetChanged")
     private fun drop(id: Long, target: Pair<Long, Boolean>, pin: Boolean) {
         memberIds = ids.toList() + memberIds.filter { it in hidden }
         // The pins as the drop leaves them, until the reload brings the stored ones.
@@ -833,7 +825,6 @@ internal class ProfileListAdapter(private val fragment: ProfileListFragment) :
             notifyId(id, PAYLOAD_CONTENT)
         }
         runOnDefaultDispatcher { ProfileManager.moveProfile(groupId, id, target.first, target.second) }
-        if (multiColumn) notifyDataSetChanged()
     }
 
     /** Asks before the drop stops the sort; declined, the rows go back to the stored order. */

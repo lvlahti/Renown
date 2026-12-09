@@ -14,7 +14,7 @@ adb shell dumpsys package com.lvlahti.renown.debug | grep -A 6 -E "CoreService|V
 
 adb logcat -c
 
-echo "=== Running CoreServiceAndConnectivityTest ==="
+echo "=== 1/3 Running CoreServiceAndConnectivityTest ==="
 adb shell am instrument -w -e class io.nekohasekai.sagernet.CoreServiceAndConnectivityTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > core_test.log 2>&1 || true
 cat core_test.log
@@ -30,7 +30,20 @@ if ! grep -q "OK (" core_test.log; then
   exit 1
 fi
 
-echo "=== Running RenownScreenshotTest ==="
+echo "=== 2/3 Running ServerTableLayoutTest (12-profile vertical row regression test) ==="
+adb logcat -c
+adb shell am instrument -w -e class io.nekohasekai.sagernet.ServerTableLayoutTest \
+  com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > table_test.log 2>&1 || true
+cat table_test.log
+cp table_test.log emulator-screenshots/ || true
+adb logcat -d -v time > emulator-screenshots/logcat_table.txt || true
+
+if ! grep -q "OK (" table_test.log; then
+  echo "ERROR: ServerTableLayoutTest FAILED!"
+  exit 1
+fi
+
+echo "=== 3/3 Running RenownScreenshotTest ==="
 adb logcat -c
 adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > ui_test.log 2>&1 || true

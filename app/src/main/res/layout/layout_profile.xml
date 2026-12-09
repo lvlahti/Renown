@@ -26,19 +26,20 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp">
 
-            <!-- Active vertical bar + gutter (# / ✓ / pin / multi-select checkbox) -->
-            <View
-                android:id="@+id/selected_indicator"
-                android:layout_width="3dp"
-                android:layout_height="match_parent"
-                android:background="?attr/throneRunningMark"
-                android:visibility="invisible" />
-
+            <!-- Active vertical bar + gutter (# / ✓ / pin / multi-select checkbox), exact 26dp match with hdr_status -->
             <FrameLayout
                 android:id="@+id/col_status_cell"
-                android:layout_width="23dp"
+                android:layout_width="26dp"
                 android:layout_height="match_parent"
                 android:gravity="center">
+
+                <View
+                    android:id="@+id/selected_indicator"
+                    android:layout_width="3dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="start"
+                    android:background="?attr/throneRunningMark"
+                    android:visibility="invisible" />
 
                 <CheckBox
                     android:id="@+id/select_check"
@@ -54,6 +55,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
+                    android:paddingStart="3dp"
                     android:textColor="?attr/throneTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />

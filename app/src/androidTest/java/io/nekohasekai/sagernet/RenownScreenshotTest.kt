@@ -72,13 +72,15 @@ class RenownScreenshotTest {
         }
         Log.i(TAG, "Screenshot output dir: ${screenshotDir.absolutePath}")
 
-        // Grant notification permission on API 33+ so no system dialog obscures UI captures.
+        // Grant notification permission on API 33+ and suppress first-start battery modal so UI captures are unobscured.
         if (Build.VERSION.SDK_INT >= 33) {
             instrumentation.uiAutomation.grantRuntimePermission(
                 context.packageName,
                 android.Manifest.permission.POST_NOTIFICATIONS,
             )
         }
+        context.getSharedPreferences("first_start", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("prompts_shown", true).apply()
 
         seedRealisticData()
     }

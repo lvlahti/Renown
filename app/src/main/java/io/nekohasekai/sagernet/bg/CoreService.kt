@@ -124,6 +124,7 @@ class CoreService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        localBinder = binder
         CoreForeground.attach(this)
     }
 
@@ -135,7 +136,13 @@ class CoreService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) = CoreForeground.onTimeout(this)
 
     override fun onDestroy() {
+        if (localBinder === binder) localBinder = null
         CoreForeground.detach(this)
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        internal var localBinder: ICoreService? = null
     }
 }

@@ -188,7 +188,16 @@ class SagerConnection(
         check(this.callback == null)
         this.callback = callback
         val intent = Intent(context, serviceClass).setAction(Action.SERVICE)
-        context.bindService(intent, this, Context.BIND_AUTO_CREATE)
+        val bound = runCatching {
+            context.bindService(intent, this, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)
+        }.getOrDefault(false) || runCatching {
+            context.bindService(intent, this, Context.BIND_AUTO_CREATE)
+        }.getOrDefault(false)
+        if (!bound) {
+            io.nekohasekai.sagernet.ktx.Logs.w("SagerConnection: bindService failed for ${serviceClass.simpleName}")
+            connectionActive = false
+            this.callback = null
+        }
     }
 
     fun disconnect(context: Context) {

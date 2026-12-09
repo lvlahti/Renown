@@ -12,9 +12,11 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.os.StrictMode
 import android.os.UserManager
+import java.lang.ref.WeakReference
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -88,6 +90,29 @@ class SagerNet : Application(),
         }
 
         if (isMainProcess) {
+            registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                    updateForegroundActivity(activity)
+                }
+
+                override fun onActivityStarted(activity: Activity) {
+                    updateForegroundActivity(activity)
+                }
+
+                override fun onActivityResumed(activity: Activity) {
+                    updateForegroundActivity(activity)
+                }
+
+                override fun onActivityPaused(activity: Activity) = Unit
+
+                override fun onActivityStopped(activity: Activity) = Unit
+
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+                override fun onActivityDestroyed(activity: Activity) {
+                    clearForegroundActivity(activity)
+                }
+            })
             Theme.apply(this)
             Theme.applyNightTheme()
             // Theme resolves "follow battery saver" itself, so the saver's changes are followed here.
@@ -145,6 +170,26 @@ class SagerNet : Application(),
     companion object {
 
         lateinit var application: SagerNet
+
+        @Volatile
+        private var currentActivityRef: WeakReference<Activity>? = null
+
+        internal fun updateForegroundActivity(activity: Activity) {
+            currentActivityRef = WeakReference(activity)
+        }
+
+        internal fun clearForegroundActivity(activity: Activity) {
+            if (currentActivityRef?.get() === activity) {
+                currentActivityRef = null
+            }
+        }
+
+        /** Returns the live foreground Activity when the UI is active, or null if none is alive. */
+        fun foregroundActivity(): Activity? {
+            val act = currentActivityRef?.get() ?: return null
+            if (act.isFinishing || act.isDestroyed) return null
+            return act
+        }
 
         val isTv by lazy {
             uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||

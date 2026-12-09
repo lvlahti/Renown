@@ -5,14 +5,12 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewTreeObserver
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -20,7 +18,7 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.GroupRepo
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
-import io.nekohasekai.sagernet.ktx.FixedGridLayoutManager
+import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.ConfigurationFragment
@@ -71,17 +69,9 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
     internal val isScrolling: Boolean
         get() = ::list.isInitialized && list.scrollState != RecyclerView.SCROLL_STATE_IDLE
 
-    /** Double column mode: the compact card (no edit / share buttons, a one-line error). */
-    internal val isCompact: Boolean get() = host?.doubleColumn == true
-
-    /** compactProfileRows, in either column mode: one-line rows with the name, the first result item and the menu. */
+    /** compactProfileRows: changes vertical row density (28dp vs 36dp), never columns per row. */
     internal val isCompactRow: Boolean get() = host?.compactRows == true
 
-    /** Cards side by side (the list's width decides): a grid row pairs their heights, drags go sideways too. */
-    internal val isMultiColumn: Boolean
-        get() = ::list.isInitialized && ((list.layoutManager as? GridLayoutManager)?.spanCount ?: 1) > 1
-
-    private var columnsPending = false
     private var bottomBar: MainActivity? = null
 
     internal fun onMain(block: () -> Unit) {
@@ -113,8 +103,8 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
 
         scope = viewLifecycleOwner.lifecycleScope
         adapter = ProfileListAdapter(this)
-        // Always single-column linear table in desktop server table view
-        list.layoutManager = FixedGridLayoutManager(list, 1)
+        // Always strictly vertical one-profile-per-row desktop server table across all screen sizes and modes.
+        list.layoutManager = FixedLinearLayoutManager(list)
         list.adapter = adapter
         list.addItemDecoration(PinnedDivider(adapter))
         list.setItemViewCacheSize(24)
@@ -130,7 +120,6 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
                 if (dy != 0) bottomBar?.driveBottomBar(dy)
             }
         })
-        list.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> onListLaidOut() }
         ProfileManager.addListener(adapter)
         GroupRepo.addListener(adapter)
 
@@ -245,43 +234,13 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
         super.onDestroyView()
     }
 
-    /** Single / double column changed: rebind rows cleanly. */
+    /** Row density (normal vs compact) changed: clear pooled holders and rebind cleanly. */
     @SuppressLint("NotifyDataSetChanged")
     fun switchLayout() {
-        (list.layoutManager as? GridLayoutManager)?.spanCount = 1
+        if (!::list.isInitialized || !::adapter.isInitialized) return
+        list.recycledViewPool.clear()
         adapter.notifyDataSetChanged()
         adapter.updatePinEdge()
-    }
-
-    /** Single keeps cards 320 dp wide or more, Double 180 dp and two columns at least, over the list's width. */
-    private fun columns(): Int {
-        val width = (list.width - list.paddingLeft - list.paddingRight) / list.resources.displayMetrics.density
-        return if (isCompact) max(2, (width / 180).toInt()) else max(1, (width / 320).toInt())
-    }
-
-    /**
-     * A new width may change the column count. It is applied before the next frame is drawn, outside the layout pass
-     * that noticed it, and that frame is skipped: it would show the old columns at the new width.
-     */
-    private fun onListLaidOut() {
-        val layoutManager = list.layoutManager as? GridLayoutManager ?: return
-        if (columnsPending || columns() == layoutManager.spanCount) return
-        columnsPending = true
-        val observer = list.viewTreeObserver
-        observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                if (observer.isAlive) observer.removeOnPreDrawListener(this)
-                columnsPending = false
-                val columns = columns()
-                if (view == null || columns == layoutManager.spanCount) return true
-                // LinearLayoutManager anchors on the first row on screen (moved to its first column): the place stays
-                layoutManager.spanCount = columns
-                // grid rows pair their cards' heights when they bind
-                adapter.notifyAllContent()
-                adapter.updatePinEdge()
-                return false
-            }
-        })
     }
 
     fun updateBottomPadding() {
@@ -388,12 +347,7 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
 
             override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
                 if (!adapter.canDrag()) return 0
-                val directions = if (isMultiColumn) {
-                    ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
-                } else {
-                    ItemTouchHelper.UP or ItemTouchHelper.DOWN
-                }
-                return makeMovementFlags(directions, 0)
+                return makeMovementFlags(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0)
             }
 
             override fun onMove(

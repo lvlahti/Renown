@@ -73,10 +73,9 @@ class ProfileItemMenu(private val host: ConfigurationFragment) {
         val popup = PopupMenu(anchor.context, anchor)
         popup.menuInflater.inflate(R.menu.double_column_item_menu, popup.menu)
         val menu = popup.menu
-        // the compact card and the compact row have no edit / share buttons
-        val noButtons = adapter.isCompact || adapter.isCompactRow
-        menu.findItem(R.id.action_edit).isVisible = noButtons
-        menu.findItem(R.id.action_share).isVisible = noButtons
+        // Desktop server table rows expose Edit and Share via the row ⋮ menu (and inline drawer).
+        menu.findItem(R.id.action_edit).isVisible = true
+        menu.findItem(R.id.action_share).isVisible = true
         menu.findItem(R.id.action_find_warp_endpoint).isVisible = ScanProfiles.isWarpScanProfile(profile.outbound)
         val pinned = adapter.isPinned(profile.id)
         menu.findItem(R.id.action_pin).setTitle(if (pinned) R.string.profiles_unpin else R.string.profiles_pin)

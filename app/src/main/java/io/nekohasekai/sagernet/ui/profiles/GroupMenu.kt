@@ -126,7 +126,6 @@ class GroupMenu(private val host: ConfigurationFragment) {
     fun onMenuItemClick(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_test_stop -> TestSessionClient.stop()
-            R.id.action_layout -> host.setDoubleColumn(!host.doubleColumn)
             else -> return onGroupItemClick(item, host.currentGroup() ?: return false)
         }
         return true

@@ -77,27 +77,24 @@ internal class RowContent(
         private val RATE = Regex("""(\d+(?:\.\d+)?)\s*([KMG]bps)""", RegexOption.IGNORE_CASE)
 
         fun of(context: Context, profile: ProxyEntity, adapter: ProfileListAdapter): RowContent {
-            val secondary = context.getColorAttr(android.R.attr.textColorSecondary)
             val brief = adapter.isCompactRow
             val columns = adapter.visibleColumns
-            val showSpeed = !brief && columns and ProxyGroup.VisibleColumns.SPEED != 0
-            val showTraffic = !brief && columns and ProxyGroup.VisibleColumns.TRAFFIC != 0 && profile.rx + profile.tx != 0L
+            val showTraffic = columns and ProxyGroup.VisibleColumns.TRAFFIC != 0 && profile.rx + profile.tx != 0L
             val up = Formatter.formatShortFileSize(context, profile.tx)
             val down = Formatter.formatShortFileSize(context, profile.rx)
-            val address = if (!brief && adapter.host?.alwaysShowAddress == true && profile.outbound.name.isNotBlank()) {
+            val address = if (adapter.host?.alwaysShowAddress == true && profile.outbound.name.isNotBlank()) {
                 profile.displayAddress()
             } else ""
 
             val phase = adapter.phaseOf(profile.id)
             val items = ArrayList<Item>()
-            // a running test shows in the latency's place, whichever test it is
+            // Dedicated Latency column: show live testing phase or latency verdict (Speed & Exit IP have their own columns).
             if (phase == RowPhase.TESTING) {
                 val testing = context.getString(R.string.connection_test_testing)
                 items += Item(testing, null, testing, ltr = false)
             } else if (columns and ProxyGroup.VisibleColumns.LATENCY != 0) {
                 latency(context, profile, adapter.latencyColors(context))?.let { items += it }
             }
-            if (showSpeed) speeds(context, profile.dlSpeed, profile.ulSpeed, secondary)?.let { items += it }
 
             var exitIp = ""
             var exitIpDescription: String? = null
@@ -107,15 +104,11 @@ internal class RowContent(
                 val code = country.length == 2 && country.all { it in 'A'..'Z' || it in 'a'..'z' }
                 val flag = if (code) ProxyEntity.countryFlag(country) else country
                 val spokenCountry = if (code) countryName(country) else country
-                if (brief) {
-                    if (flag.isNotEmpty()) items += Item(flag, null, spokenCountry, ltr = true)
-                } else {
-                    exitIp = LRO + listOf(flag, ip).filter { it.isNotEmpty() }.joinToString(NBSP)
-                    exitIpDescription = listOfNotNull(
-                        spokenCountry.takeIf { it.isNotEmpty() },
-                        ip.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.profile_row_ip, it) },
-                    ).joinToString(", ")
-                }
+                exitIp = LRO + listOf(flag, ip).filter { it.isNotEmpty() }.joinToString(NBSP)
+                exitIpDescription = listOfNotNull(
+                    spokenCountry.takeIf { it.isNotEmpty() },
+                    ip.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.profile_row_ip, it) },
+                ).joinToString(", ")
             }
             if (items.isEmpty() && phase == RowPhase.QUEUED) {
                 val queued = context.getString(R.string.profiles_test_queued)
@@ -519,7 +512,8 @@ internal class ProfileRowHolder(view: View, private val adapter: ProfileListAdap
         val buttons = !host.select && !selecting
         selectCheck.isVisible = selecting
         selectCheck.isChecked = selecting && host.selection.isChecked(id)
-        moreButton.isVisible = buttons
+        moreButton.visibility = if (buttons) View.VISIBLE else View.INVISIBLE
+        moreButton.isEnabled = buttons
         val selected = host.isSelectedProfile(id)
         val started = host.isStartedProfile(id)
         val pinned = adapter.isPinned(id)

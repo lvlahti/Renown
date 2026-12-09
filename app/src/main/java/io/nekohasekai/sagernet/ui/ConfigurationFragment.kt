@@ -134,14 +134,7 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     private val pickedGroup: Long get() = arguments?.getLong(ARG_PICKED_GROUP) ?: 0L
 
     val alwaysShowAddress by lazy { DataStore.alwaysShowAddress }
-    val compactRows by lazy { DataStore.compactProfileRows }
-
-    /**
-     * Double column (groupLayoutMode 1): the compact card, two columns at least (the width may give more). Landscape
-     * only, switched from the toolbar; portrait always lists single column cards.
-     */
-    var doubleColumn = false
-        private set
+    val compactRows: Boolean get() = DataStore.compactProfileRows
     private var landscape = false
 
     val groupMenu = GroupMenu(this)
@@ -226,7 +219,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         super.onViewCreated(view, savedInstanceState)
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
-        doubleColumn = false
         readProfileState()
 
         setUpToolbar()
@@ -425,15 +417,19 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
                 io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.setColumnMask(mask)
                 val compactChanged = DataStore.compactProfileRows != compact
                 DataStore.compactProfileRows = compact
-                lists.forEach { it.syncTableHeader() }
-                if (compactChanged) {
-                    activity?.recreate()
+                lists.forEach {
+                    it.syncTableHeader()
+                    if (compactChanged) it.switchLayout()
                 }
             }
             .setNeutralButton("Reset") { _, _ ->
                 io.nekohasekai.sagernet.renown.desktop.ServerTableConfig.resetColumnMask()
+                val compactChanged = DataStore.compactProfileRows
                 DataStore.compactProfileRows = false
-                lists.forEach { it.syncTableHeader() }
+                lists.forEach {
+                    it.syncTableHeader()
+                    if (compactChanged) it.switchLayout()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -494,7 +490,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
             TvControls.addServerSwitch(toolbar.menu, R.id.group_profiles_toolbar)
             groupMenu.setUp(toolbar.menu)
             imports.prepare(toolbar.menu)
-            updateLayoutAction()
             toolbar.setNavigationOnClickListener {
                 if (selection.active) {
                     selection.finish()
@@ -821,7 +816,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
         if (toolbar != null) {
             toolbar.menu.setGroupVisible(R.id.group_profiles_toolbar, !active)
             toolbar.menu.setGroupVisible(R.id.group_selection_toolbar, active)
-            updateLayoutAction()
             if (active) {
                 searchView?.clearFocus()
                 setNavigationIcon(R.drawable.ic_navigation_close, R.string.navigation_cancel_selection)
@@ -839,22 +833,6 @@ class ConfigurationFragment : ToolbarFragment(R.layout.layout_group_list),
     fun onSelectionChanged(ids: Collection<Long>?) {
         toolbar?.title = resources.getQuantityString(R.plurals.profiles_selected, selection.count, selection.count)
         listFor(selection.groupId)?.adapter?.notifyState(ids)
-    }
-
-    fun setDoubleColumn(value: Boolean) {
-        if (value == doubleColumn || !landscape) return
-        doubleColumn = value
-        runOnDefaultDispatcher { DataStore.groupLayoutMode = if (value) 1 else 0 }
-        lists.forEach { it.switchLayout() }
-        updateLayoutAction()
-    }
-
-    /** The toolbar's layout switch shows the layout it switches to; setGroupVisible brings it back in portrait too. */
-    private fun updateLayoutAction() {
-        val item = toolbar?.menu?.findItem(R.id.action_layout) ?: return
-        item.isVisible = landscape && !select && !selection.active
-        item.setIcon(if (doubleColumn) R.drawable.ic_baseline_view_list_24 else R.drawable.ic_baseline_grid_view_24)
-        item.setTitle(if (doubleColumn) R.string.layout_single_column else R.string.layout_double_column)
     }
 
     // ------------------------------------------------------------------------------------------------ state

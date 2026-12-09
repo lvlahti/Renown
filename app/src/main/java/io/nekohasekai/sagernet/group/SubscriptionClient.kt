@@ -219,6 +219,29 @@ object SubscriptionClient {
             val count = lines.firstOrNull()?.trim()?.toIntOrNull() ?: 0
             if (count > 0) GroupRepo.postReload(target)
             TextImport(count, lines.getOrNull(1)?.trim() == SubscriptionQueue.IMPORT_REPORTED)
+        } catch (bindError: io.nekohasekai.sagernet.bg.CoreServiceBindException) {
+            // Some OEM ROMs refuse cold :bg service binding before VPN consent is granted.
+            // Local text/file config parsing does not need libthrone.so, so import directly via Room.
+            Logs.w("CoreService unavailable during local import; using in-process fallback: ${bindError.message}")
+            try {
+                val local = SubscriptionRefresh.importDocumentsDirect(
+                    target,
+                    documents.map { it.text },
+                    documents.map { it.name },
+                )
+                if (local.count > 0) GroupRepo.postReload(local.gid)
+                if (local.reportText != null) {
+                    mutableReports.tryEmit(
+                        Report(local.gid, local.reportTitle.orEmpty(), local.reportText, popup = true, error = false)
+                    )
+                    TextImport(local.count, true)
+                } else {
+                    TextImport(local.count, false)
+                }
+            } catch (localErr: Exception) {
+                failed(target, localErr)
+                TextImport(0, false)
+            }
         } catch (e: Exception) {
             failed(target, e)
             TextImport(0, false)
