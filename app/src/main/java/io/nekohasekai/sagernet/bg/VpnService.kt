@@ -87,8 +87,13 @@ class VpnService : BaseVpnService(),
     override fun createNotification(profileName: String) =
         ServiceNotification(this, profileName, "service-vpn")
 
-    private fun isAlwaysOnVpn(): Boolean =
+    fun isAlwaysOnActive(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching { isAlwaysOn }.getOrDefault(false)
+
+    fun isLockdownActive(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && runCatching { isLockdownEnabled }.getOrDefault(false)
+
+    private fun isAlwaysOnVpn(): Boolean = isAlwaysOnActive()
 
     override fun onNoProfile() {
         if (isAlwaysOnVpn()) PlatformNotifications.alwaysOnNoProfile(this)

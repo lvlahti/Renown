@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content xmlns:tools="http://schemas.android.com/tools"
-                     tools:ignore="FullBackupContent">
-    <include domain="database" path="sager_net.db"/>
-    <include domain="database" path="sager_net.db-wal"/>
+<full-backup-content>
+    <!-- Security: do not back up proxy credentials and secrets to cloud storage. -->
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
 </full-backup-content>

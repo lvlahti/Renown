@@ -40,5 +40,5 @@
         android:padding="16dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_image_photo"
-        android:tint="@android:color/white" />
+        app:tint="@android:color/white" />
 </FrameLayout>

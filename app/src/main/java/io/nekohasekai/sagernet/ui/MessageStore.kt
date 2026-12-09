@@ -9,7 +9,7 @@ import java.lang.ref.WeakReference
 
 object MessageStore {
     private var currentActivity: WeakReference<Activity>? = null
-    private var snackbar: Snackbar? = null
+    private var snackbar: WeakReference<Snackbar>? = null
 
     fun setCurrentActivity(activity: Activity) {
         currentActivity = WeakReference(activity)
@@ -19,12 +19,18 @@ object MessageStore {
     fun getCurrentActivity(): Activity? = currentActivity?.get()
 
     fun showMessage(message: String) {
-        val activity = currentActivity?.get() ?: return
+        val activity = currentActivity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return
         try {
             val rootView = activity.window.decorView.findViewById<View>(android.R.id.content)
-            snackbar?.dismiss()
-            snackbar = Snackbar.make(rootView, message, Snackbar.LENGTH_LONG)
-            snackbar?.show()
+            snackbar?.get()?.dismiss()
+            val bar = Snackbar.make(rootView, message, Snackbar.LENGTH_LONG)
+            bar.addCallback(object : Snackbar.Callback() {
+                override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                    if (snackbar?.get() === transientBottomBar) snackbar = null
+                }
+            })
+            snackbar = WeakReference(bar)
+            bar.show()
         } catch (e: Exception) {
             Logs.w("Failed to show snackbar", e)
         }

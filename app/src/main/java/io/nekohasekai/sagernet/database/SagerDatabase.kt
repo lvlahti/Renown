@@ -13,9 +13,8 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.preference.SettingEntry
 import java.io.File
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 
 @Database(
     entities = [
@@ -241,7 +240,6 @@ abstract class SagerDatabase : RoomDatabase() {
 
         fun defaultGroupName(): String = SagerNet.application.getString(R.string.group_default_name)
 
-        @OptIn(DelicateCoroutinesApi::class)
         private fun buildProfileDatabase(): SagerDatabase =
             Room.databaseBuilder(SagerNet.application, SagerDatabase::class.java, Key.DB_PROFILE)
                 .addMigrations(
@@ -255,7 +253,7 @@ abstract class SagerDatabase : RoomDatabase() {
                 .enableMultiInstanceInvalidation()
                 .fallbackToDestructiveMigration()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .setQueryExecutor { GlobalScope.launch { it.run() } }
+                .setQueryExecutor(Dispatchers.IO.asExecutor())
                 .build()
 
         // Failures are logged with android.util.Log: Logs reads the log level from the settings in this database.

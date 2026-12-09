@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -418,9 +419,6 @@ class BaseService {
          * from the notification or a widget never needs another foreground-service start from the background.
          */
         fun stopRunner(restart: Boolean = false, msg: String? = null) {
-            DataStore.baseService = null
-            DataStore.vpnService = null
-
             val serviceId = Integer.toHexString(System.identityHashCode(data))
             val proxy = data.proxy
             val proxyId = proxy?.let { Integer.toHexString(System.identityHashCode(it)) } ?: "none"
@@ -508,6 +506,8 @@ class BaseService {
                 val startInPlace = startInstead || (finishRestart && data.notification != null)
 
                 if (!startInPlace) {
+                    if (DataStore.baseService === this@Interface) DataStore.baseService = null
+                    if (DataStore.vpnService === this@Interface) DataStore.vpnService = null
                     try {
                         data.notification?.destroy()
                     } catch (error: Throwable) {
@@ -583,7 +583,10 @@ class BaseService {
         }
 
         fun persistStats() {
-            // TODO NEW save app stats?
+            val looper = data.proxy?.looper ?: return
+            runOnDefaultDispatcher {
+                runCatching { looper.flushToDatabase() }.onFailure { Logs.w("persistStats failed", it) }
+            }
         }
 
         // networks
@@ -654,6 +657,7 @@ class BaseService {
         }
 
         /** Starts the selected profile; the notification and the receiver of a restart are reused. */
+        @SuppressLint("UnspecifiedRegisterReceiverFlag")
         fun startProxy() {
             DataStore.baseService = this
             val data = data

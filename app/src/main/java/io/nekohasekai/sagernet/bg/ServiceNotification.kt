@@ -272,6 +272,7 @@ class ServiceNotification(
 
     private suspend fun show() =
         useBuilder {
+            if (closed) return@useBuilder
             try {
                 if (Build.VERSION.SDK_INT >= 34) {
                     (service as Service).startForeground(
@@ -297,6 +298,7 @@ class ServiceNotification(
     }
 
     fun destroy() {
+        if (closed) return
         closed = true
         listenPostSpeed = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -304,7 +306,7 @@ class ServiceNotification(
         } else {
             (service as Service).stopForeground(true)
         }
-        service.unregisterReceiver(this)
+        runCatching { (service as Service).unregisterReceiver(this) }
         Mobile.setScreenOff(false)
     }
 }

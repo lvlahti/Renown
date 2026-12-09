@@ -308,6 +308,21 @@ class Custom : Outbound("custom") {
             }
             if (listenerTags.isEmpty()) return
             val rules = (config["routing"] as? JsonObject)?.get("rules") as? JsonArray ?: return
+            // Collect direct/freedom outbound tags so unconditional direct-only listener rules (e.g. a dedicated
+            // "socks-direct" inbound alongside a proxy/balancer catch-all rule, upstream #194) do not hijack throne-bridge.
+            val directTags = HashSet<String>()
+            for (value in config.array("outbounds")) {
+                val out = value as? JsonObject ?: continue
+                val proto = xrayLower(out.string("protocol"))
+                val tag = out.string("tag")
+                if (tag.isNotEmpty() && (proto == "freedom" || proto == "direct")) directTags.add(tag)
+            }
+            val hasNonDirectRule = rules.any { item ->
+                val r = item as? JsonObject ?: return@any false
+                r.string("balancerTag").isNotEmpty() ||
+                    (r.string("outboundTag").let { it.isNotEmpty() && it !in directTags })
+            }
+            val filterKeys = setOf("domain", "ip", "port", "sourcePort", "source", "user", "protocol", "attrs", "network")
             for (item in rules) {
                 val rule = item as? JsonObject ?: continue
                 val inboundTag = rule["inboundTag"]
@@ -318,6 +333,12 @@ class Custom : Outbound("custom") {
                     else -> continue
                 }
                 if (XRAY_FULL_CONFIG_BRIDGE_TAG in ruleTags || ruleTags.none { it in listenerTags }) continue
+                // Skip unconditional direct-only listener bypass rules when proxy/balancer rules exist (#194).
+                val outTag = rule.string("outboundTag")
+                val hasContentFilter = filterKeys.any { k -> rule[k] != null }
+                if (hasNonDirectRule && !hasContentFilter && outTag in directTags && rule.string("balancerTag").isEmpty()) {
+                    continue
+                }
                 ruleTags.add(XRAY_FULL_CONFIG_BRIDGE_TAG)
                 rule["inboundTag"] = JsonArray().also { tags -> ruleTags.forEach { tags.add(it) } }
             }

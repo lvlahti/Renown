@@ -66,9 +66,9 @@ internal class RowContent(
     private class Item(val text: String, @ColorInt val color: Int?, val spoken: String, val ltr: Boolean)
 
     companion object {
-        private const val LRO = "‭"
-        private const val PDF = "‬"
-        private const val NBSP = " "
+        private const val LRO = "\u202D"
+        private const val PDF = "\u202C"
+        private const val NBSP = "\u00A0"
 
         /** Between items, where the line may break. */
         private const val GAP = "  "

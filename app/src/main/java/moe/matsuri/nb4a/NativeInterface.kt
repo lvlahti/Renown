@@ -143,17 +143,21 @@ class NativeInterface : PlatformInterface {
             clearInterface(listener, state)
             return
         }
-        // LinkProperties / NetworkInterface may lag behind the callback briefly.
-        repeat(10) {
+        // LinkProperties / NetworkInterface may lag behind the callback briefly; cap total wait to avoid stalling.
+        repeat(6) { attempt ->
             val linkProperties = SagerNet.connectivity.getLinkProperties(network)
             if (linkProperties == null) {
-                Thread.sleep(100)
+                if (SagerNet.connectivity.getNetworkCapabilities(network) == null) return@repeat
+                Thread.sleep(30L * (attempt + 1))
                 return@repeat
             }
             val interfaceIndex = try {
-                NetworkInterface.getByName(linkProperties.interfaceName).index
+                NetworkInterface.getByName(linkProperties.interfaceName)?.index ?: run {
+                    Thread.sleep(30L * (attempt + 1))
+                    return@repeat
+                }
             } catch (e: Exception) {
-                Thread.sleep(100)
+                Thread.sleep(30L * (attempt + 1))
                 return@repeat
             }
             val capabilities = SagerNet.connectivity.getNetworkCapabilities(network)

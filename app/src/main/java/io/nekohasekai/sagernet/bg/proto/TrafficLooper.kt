@@ -96,6 +96,23 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
         Logs.d("finally traffic post done")
     }
 
+    /** Persists accumulated profile traffic deltas to Room immediately (used on ACTION_SHUTDOWN). */
+    suspend fun flushToDatabase() {
+        stateMutex.withLock {
+            try {
+                collect()
+            } catch (e: Throwable) {
+                Logs.w(e)
+            }
+            SagerDatabase.instance.runInTransaction {
+                for (item in profiles.values) {
+                    if (item.id <= 0L) continue
+                    persist(item)
+                }
+            }
+        }
+    }
+
     /** Writes what moved since the last write as an increment, so traffic credited meanwhile (speed tests) stays. */
     private fun persist(item: ProfileTraffic) {
         val rx = item.rx - item.persistedRx

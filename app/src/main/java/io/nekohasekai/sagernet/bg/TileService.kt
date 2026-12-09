@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -84,6 +85,7 @@ class TileService : BaseTileService(), SagerConnection.Callback {
     }
 
     /** Without VPN consent the service could only stop again: the consent screen opens from the tile instead. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun start() {
         if (DataStore.serviceMode != Key.MODE_VPN || BaseVpnService.prepare(this) == null) {
             SagerNet.startService()

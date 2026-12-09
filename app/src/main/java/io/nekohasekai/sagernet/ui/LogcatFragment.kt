@@ -494,7 +494,15 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
                 runOnDefaultDispatcher {
                     try {
                         CoreLog.clear()
-                        Runtime.getRuntime().exec("/system/bin/logcat -c")
+                        val proc = Runtime.getRuntime().exec(arrayOf("/system/bin/logcat", "-c"))
+                        try {
+                            proc.inputStream.close()
+                            proc.errorStream.close()
+                            proc.outputStream.close()
+                            proc.waitFor()
+                        } finally {
+                            proc.destroy()
+                        }
                     } catch (e: Exception) {
                         onMainDispatcher {
                             snackbar(e.readableMessage).show()

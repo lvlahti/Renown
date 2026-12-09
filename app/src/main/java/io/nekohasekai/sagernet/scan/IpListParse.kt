@@ -474,7 +474,7 @@ object IpListParse {
     @JvmOverloads
     fun parseIpListText(text: String, defaultPort: Int = 0): IpListParseResult {
         val fallbackPort = if (defaultPort in 0..65535) defaultPort else 0
-        val content = if (text.startsWith('﻿')) text.substring(1) else text
+        val content = if (text.startsWith('\uFEFF')) text.substring(1) else text
         val entries = ArrayList<IpListEntry>()
         val samples = ArrayList<String>()
         var rejected = 0

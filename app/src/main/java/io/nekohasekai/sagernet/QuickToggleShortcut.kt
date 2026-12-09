@@ -33,6 +33,7 @@ import io.nekohasekai.sagernet.aidl.ISagerNetService
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.SagerDatabase
 
 @Suppress("DEPRECATION")
 class QuickToggleShortcut : Activity(), SagerConnection.Callback {
@@ -52,7 +53,9 @@ class QuickToggleShortcut : Activity(), SagerConnection.Callback {
                     .build()))
             finish()
         } else {
-            profileId = intent.getLongExtra("profile", -1L)
+            profileId = intent.getLongExtra("profile", -1L).takeIf { id ->
+                id > 0L && SagerDatabase.proxyDao.getById(id) != null
+            } ?: -1L
             connection.connect(this, this)
             if (Build.VERSION.SDK_INT >= 25) {
                 getSystemService<ShortcutManager>()!!.reportShortcutUsed(if (profileId >= 0) "shortcut-profile-$profileId" else "toggle")

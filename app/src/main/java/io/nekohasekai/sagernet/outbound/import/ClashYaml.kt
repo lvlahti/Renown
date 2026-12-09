@@ -66,15 +66,20 @@ object ClashYaml {
     // sanitizeClashYaml (SubscriptionParser.cpp:242-247): NULs and a leading BOM confuse the YAML reader.
     private fun sanitize(text: String): String {
         var s = text.replace("\u0000", "")
-        if (s.startsWith("﻿")) s = s.substring(1)
+        if (s.startsWith("\uFEFF")) s = s.substring(1)
         return s
     }
 
     private fun separatorTabs(text: String): String = if (text.indexOf('\t') < 0) text else ColonTabs(text).run()
 
+    private const val MAX_NESTING_DEPTH = 64
+
     /** Yaml(SafeConstructor()).load of the first document: the same Composer and LoaderOptions, so aliases and their limit are unchanged. */
     private fun loadWhole(text: String): Document {
-        val composer = Composer(NonSpecificTag(ParserImpl(StreamReader(text), false)), FkResolver(), LoaderOptions())
+        val options = LoaderOptions().apply {
+            maxAliasesForCollections = 50
+        }
+        val composer = Composer(NonSpecificTag(ParserImpl(StreamReader(text), false)), FkResolver(), options)
         val root = if (composer.checkNode()) composer.node else null
         val constructor = NodeConstructor()
         if (root is MappingNode && root.tag == Tag.MAP && !root.isTwoStepsConstruction) return constructor.readRoot(root)
@@ -98,17 +103,20 @@ object ClashYaml {
         return out
     }
 
-    private fun toEntry(value: Any?): JsonObject = (convert(value) as? JsonObject) ?: JsonObject()
+    private fun toEntry(value: Any?): JsonObject = (convert(value, 0) as? JsonObject) ?: JsonObject()
 
-    private fun convert(value: Any?): Any = when (value) {
-        null -> JsonNull
-        // fkYAML keeps a float a float: 1.0 is no bool and 1e15 reads as "1e+15". A float key reads as clashScalarText does.
-        is Map<*, *> -> JsonObject().also { obj ->
-            for ((k, v) in value) obj.setExact(if (k is Double) ClashProxy.formatDouble(k) else k.toString(), convert(v))
+    private fun convert(value: Any?, depth: Int = 0): Any {
+        if (depth > MAX_NESTING_DEPTH) throw IllegalArgumentException("YAML nesting depth exceeded limit ($MAX_NESTING_DEPTH)")
+        return when (value) {
+            null -> JsonNull
+            // fkYAML keeps a float a float: 1.0 is no bool and 1e15 reads as "1e+15". A float key reads as clashScalarText does.
+            is Map<*, *> -> JsonObject().also { obj ->
+                for ((k, v) in value) obj.setExact(if (k is Double) ClashProxy.formatDouble(k) else k.toString(), convert(v, depth + 1))
+            }
+            is List<*> -> JsonArray().also { arr -> for (v in value) arr.addExact(convert(v, depth + 1)) }
+            is String, is Boolean, is Long, is Int, is Short, is Byte, is Double, is Float, is BigInteger, is BigDecimal -> value
+            else -> value.toString()
         }
-        is List<*> -> JsonArray().also { arr -> for (v in value) arr.addExact(convert(v)) }
-        is String, is Boolean, is Long, is Int, is Short, is Byte, is Double, is Float, is BigInteger, is BigDecimal -> value
-        else -> value.toString()
     }
 
     /** The document needs what only the whole load does exactly. */
@@ -645,15 +653,16 @@ object ClashYaml {
             return Value(failure, items)
         }
 
-        /** Composer.composeNode for a document without anchors or explicit tags. */
-        private fun compose(): Node {
+        /** Composer.composeNode for a document without anchors or explicit tags, guarded against deeply nested YAML DoS. */
+        private fun compose(depth: Int = 0): Node {
+            if (depth > MAX_NESTING_DEPTH) throw IllegalArgumentException("YAML nesting depth exceeded limit ($MAX_NESTING_DEPTH)")
             val event = parser.getEvent()
             // Without anchors there are no aliases: the whole path takes over before anything is shared.
             if (event is NodeEvent && event.anchor != null) throw Unsupported()
-            return composeNode(event)
+            return composeNode(event, depth)
         }
 
-        private fun composeNode(event: Event): Node = when (event) {
+        private fun composeNode(event: Event, depth: Int): Node = when (event) {
             is ScalarEvent -> {
                 if (event.tag != null) throw Unsupported()
                 val tag = resolver.resolve(NodeId.scalar, event.value, event.implicit.canOmitTagInPlainScalar())
@@ -665,7 +674,7 @@ object ClashYaml {
                 val children = ArrayList<Node>()
                 val tag = resolver.resolve(NodeId.sequence, null, event.implicit)
                 val node = SequenceNode(tag, true, children, event.startMark, null, event.flowStyle)
-                while (!parser.checkEvent(Event.ID.SequenceEnd)) children.add(compose())
+                while (!parser.checkEvent(Event.ID.SequenceEnd)) children.add(compose(depth + 1))
                 node.setEndMark(parser.getEvent().endMark)
                 node
             }
@@ -676,9 +685,9 @@ object ClashYaml {
                 val tag = resolver.resolve(NodeId.mapping, null, event.implicit)
                 val node = MappingNode(tag, true, children, event.startMark, null, event.flowStyle)
                 while (!parser.checkEvent(Event.ID.MappingEnd)) {
-                    val key = compose()
+                    val key = compose(depth + 1)
                     if (key.tag == Tag.MERGE) node.setMerged(true)
-                    children.add(NodeTuple(key, compose()))
+                    children.add(NodeTuple(key, compose(depth + 1)))
                 }
                 node.setEndMark(parser.getEvent().endMark)
                 node
