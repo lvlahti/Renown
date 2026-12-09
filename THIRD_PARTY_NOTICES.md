@@ -58,8 +58,8 @@ Renown is an independent derivative project based on **Throne** and **Throne for
 
 ## Branding, Icons & Assets
 
-- **Renown Launcher Icon, Adaptive Icon, Monochrome Icon, Tile Icon, Splash Screen, and TV Banner**: Original artwork created for Renown (GPL-3.0).
-- **Material Vector UI Icons**: Google Material Icons (Apache-2.0).
+- **Renown Application Logo (`branding/renown_logo_master.png` and derived launcher/adaptive/splash/about/banner icons)**: Derived strictly from the user-supplied monochrome troll-and-crown circular reference artwork. **No ownership or exclusive licensing rights are claimed over third-party meme artwork or upstream Throne crown trademarks.** See [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md) for full provenance, SHA-256 checksum, technical adaptations, and unresolved asset permission notices prior to public redistribution.
+- **Desktop Menu & Material Vector UI Icons**: Lucide-inspired vector paths and Google Material Icons (ISC / Apache-2.0).
 - **Theme Palettes**: Color values inspired by QDarkStyleSheet (MIT) and Throne Desktop's `ThemeManager.cpp` (GPL-3.0).
 
 ---
