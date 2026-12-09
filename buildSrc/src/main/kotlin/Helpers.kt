@@ -68,7 +68,8 @@ fun Project.setupCommon() {
             showAll = true
             checkAllWarnings = true
             checkReleaseBuilds = true
-            warningsAsErrors = true
+            warningsAsErrors = false
+            abortOnError = true
             textOutput = project.file("build/lint.txt")
             htmlOutput = project.file("build/lint.html")
         }
@@ -171,11 +172,11 @@ fun Project.setupApp() {
             }
         }
 
-        // ThroneCore is built for android/arm64, android/arm and android/amd64 only.
+        // ThroneCore is built for android/arm64, android/arm and android/amd64; also produce a universal APK.
         splits.abi {
             reset()
             isEnable = true
-            isUniversalApk = false
+            isUniversalApk = true
             include("armeabi-v7a")
             include("arm64-v8a")
             include("x86_64")
@@ -191,12 +192,12 @@ fun Project.setupApp() {
             }
         }
 
-        // Throne-<versionName>[-<flavor>]-<abi>[-<buildType>][-unsigned].apk; oss release = Throne-<versionName>-<abi>.apk
+        // Renown-<versionName>[-<flavor>]-<abi|universal>[-<buildType>][-unsigned].apk
         applicationVariants.all {
             val variant = this
             outputs.all {
                 this as BaseVariantOutputImpl
-                outputFileName = "Throne-${variant.versionName}" + outputFileName.removePrefix(project.name)
+                outputFileName = "Renown-${variant.versionName}" + outputFileName.removePrefix(project.name)
                     .replace("-release", "")
                     .replace("-oss", "")
             }

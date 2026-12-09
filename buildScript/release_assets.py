@@ -101,16 +101,20 @@ def main():
     apksigner, aapt2 = build_tool("apksigner"), build_tool("aapt2")
 
     by_abi = {}
+    universal_el = None
     for element in metadata["elements"]:
         abi = next((f["value"] for f in element.get("filters", []) if f["filterType"] == "ABI"), None)
         if abi:
             by_abi[abi] = element
+        elif element.get("type") == "UNIVERSAL":
+            universal_el = element
     if sorted(by_abi) != sorted(ABIS):
         fail(f"expected APKs for {ABIS}, output-metadata.json lists {sorted(by_abi)}")
 
     dist.mkdir(parents=True, exist_ok=True)
     manifest = None
     assets = {}
+    checksum_lines = []
     for abi in ABIS:
         element = by_abi[abi]
         apk = apk_dir / element["outputFile"]
@@ -143,13 +147,25 @@ def main():
             fail(f"{apk.name} differs from the other APKs: {common} != {manifest}")
 
         shutil.copy2(apk, dist / apk.name)
-        assets[abi] = {"name": apk.name, "size": apk.stat().st_size, "sha256": sha256(apk)}
+        digest = sha256(apk)
+        assets[abi] = {"name": apk.name, "size": apk.stat().st_size, "sha256": digest}
+        checksum_lines.append(f"{digest}  {apk.name}\n")
 
-    (dist / "SHA256SUMS").write_text("".join(f"{a['sha256']}  {a['name']}\n" for a in assets.values()), newline="\n")
-    # throne-update.json is the in-app updater manifest; only the stable channel publishes the Releases the
+    if universal_el is not None:
+        uni_apk = apk_dir / universal_el["outputFile"]
+        if uni_apk.exists() and not uni_apk.name.endswith("-unsigned.apk"):
+            uni_signer = signer_sha256(apksigner, uni_apk)
+            if manifest and uni_signer != manifest["signerSha256"]:
+                fail(f"{uni_apk.name}: signer differs from ABI APKs")
+            shutil.copy2(uni_apk, dist / uni_apk.name)
+            uni_digest = sha256(uni_apk)
+            checksum_lines.append(f"{uni_digest}  {uni_apk.name}\n")
+
+    (dist / "SHA256SUMS").write_text("".join(checksum_lines), newline="\n")
+    # renown-update.json is the in-app updater manifest; only the stable channel publishes the Releases the
     # updater reads, so preview artifacts carry the APKs and SHA256SUMS only.
     if channel != "stable":
-        print(f"channel {channel}: skipped throne-update.json")
+        print(f"channel {channel}: skipped renown-update.json")
         return
     update = {
         "schema": 1,
@@ -162,7 +178,7 @@ def main():
         "signerSha256": manifest["signerSha256"],
         "assets": assets,
     }
-    (dist / "throne-update.json").write_text(json.dumps(update, indent=2) + "\n", newline="\n")
+    (dist / "renown-update.json").write_text(json.dumps(update, indent=2) + "\n", newline="\n")
     print(json.dumps(update, indent=2))
 
 

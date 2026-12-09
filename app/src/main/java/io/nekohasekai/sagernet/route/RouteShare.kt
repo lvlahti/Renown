@@ -69,6 +69,9 @@ object RouteShare {
      */
     fun fromShareInput(text: String, profileIdByName: (String) -> Long?, env: RuleEnv = RuleEnv.stored()): Imported {
         var input = text.trim()
+        if (input.startsWith("renown://", ignoreCase = true)) {
+            input = "throne://" + input.substring("renown://".length)
+        }
         if (input.isEmpty()) return failure("Empty input")
         if (input.startsWith(ROUTE_LINK_PREFIX, ignoreCase = true)) {
             input = UrlText.deepLinkPayload(input, ROUTE_LINK_PREFIX.length)
@@ -91,7 +94,10 @@ object RouteShare {
      * [IllegalArgumentException] carries the desktop's error text, so a returned list is never empty.
      */
     fun fromRemoteRoutesLink(text: String): List<RemoteEntry>? {
-        val input = text.trim()
+        var input = text.trim()
+        if (input.startsWith("renown://", ignoreCase = true)) {
+            input = "throne://" + input.substring("renown://".length)
+        }
         if (!input.startsWith(REMOTE_ROUTE_LINK_PREFIX, ignoreCase = true)) return null
         val base64 = UrlText.deepLinkPayload(input, REMOTE_ROUTE_LINK_PREFIX.length)
         if (base64.isEmpty()) throw IllegalArgumentException("Deep link has no data")

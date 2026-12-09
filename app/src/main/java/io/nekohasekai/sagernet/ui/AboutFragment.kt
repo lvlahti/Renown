@@ -1,9 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.util.Linkify
@@ -68,7 +65,6 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
 
     companion object {
         private const val LICENSE_COLLAPSED_MAX_LINES = 8
-        private const val TELEGRAM = "https://t.me/ThroneProj"
     }
 
     class AboutContent : MaterialAboutFragment() {
@@ -120,26 +116,43 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                             MaterialAboutActionItem.Builder()
                                 .icon(R.drawable.ic_baseline_code_24)
                                 .text(R.string.github)
+                                .subText("lvlahti/Renown")
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://github.com/throneproj/ThroneForAndroid"
-
+                                        "https://github.com/lvlahti/Renown"
                                     )
                                 }
                                 .build())
                         .addItem(
                             MaterialAboutActionItem.Builder()
-                                .icon(R.drawable.baseline_send_24)
-                                .text("Telegram")
-                                .setOnClickAction(::openTelegram)
+                                .icon(R.drawable.ic_baseline_info_24)
+                                .text(R.string.renown_derivative_title)
+                                .subText(R.string.renown_derivative_notice)
+                                .build())
+                        .build())
+                .addCard(
+                    MaterialAboutCard.Builder()
+                        .outline(true)
+                        .title(R.string.renown_upstream_attribution)
+                        .addItem(
+                            MaterialAboutActionItem.Builder()
+                                .icon(R.drawable.ic_baseline_code_24)
+                                .text("Throne Desktop")
+                                .subText("throneproj/Throne (GPL-3.0)")
+                                .setOnClickAction {
+                                    requireContext().launchCustomTab(
+                                        "https://github.com/throneproj/Throne"
+                                    )
+                                }
                                 .build())
                         .addItem(
                             MaterialAboutActionItem.Builder()
-                                .icon(R.drawable.baseline_public_24)
-                                .text(R.string.project_website)
+                                .icon(R.drawable.ic_baseline_code_24)
+                                .text("Throne for Android")
+                                .subText("throneproj/ThroneForAndroid (GPL-3.0)")
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://throneproj.github.io"
+                                        "https://github.com/throneproj/ThroneForAndroid"
                                     )
                                 }
                                 .build())
@@ -147,8 +160,8 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                             MaterialAboutActionItem.Builder()
                                 .icon(R.drawable.ic_baseline_favorite_24)
                                 .text(R.string.support_throne)
+                                .subText(R.string.renown_support_upstream_summary)
                                 .setOnClickAction {
-                                    // dialog_about.cpp:72-75
                                     requireContext().launchCustomTab(
                                         "https://github.com/throneproj/Throne/blob/dev/.github/donate/Donate.md"
                                     )
@@ -157,18 +170,6 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                         .build())
                 .build()
 
-        }
-
-        // The Telegram app takes t.me links when installed.
-        private fun openTelegram() {
-            val context = requireContext()
-            try {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM)).addCategory(Intent.CATEGORY_BROWSABLE)
-                )
-            } catch (_: ActivityNotFoundException) {
-                context.launchCustomTab(TELEGRAM)
-            }
         }
 
         /** A commit hash is shortened to 8 characters, a branch or tag name stays as it is. */

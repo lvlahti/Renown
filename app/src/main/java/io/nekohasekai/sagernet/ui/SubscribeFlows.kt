@@ -44,10 +44,19 @@ object SubscribeFlows {
      * into [gid] (current group when negative). [fileName] is the base name of the file the text came from; only the
      * document import uses it.
      */
+    private fun normalizeDeepLink(text: String): String {
+        val trimmed = text.trim()
+        return if (trimmed.startsWith("renown://", ignoreCase = true)) {
+            "throne://" + trimmed.substring("renown://".length)
+        } else {
+            trimmed
+        }
+    }
+
     fun importText(activity: FragmentActivity, text: String, gid: Long = -1L, fileName: String = "") {
-        val content = text.trim()
+        val content = normalizeDeepLink(text)
         if (content.isEmpty()) return
-        if (content.startsWith("throne://")) {
+        if (content.startsWith("throne://", ignoreCase = true)) {
             openDeepLink(activity, content, gid)
             return
         }
@@ -65,9 +74,9 @@ object SubscribeFlows {
     /** Several payloads at once (importFromFiles): each URL or deep link on its own, the rest as one import. */
     fun importTexts(activity: FragmentActivity, payloads: List<String>, gid: Long = -1L) {
         val batch = ArrayList<String>()
-        for (payload in payloads.map { it.trim() }.filter { it.isNotEmpty() }) {
+        for (payload in payloads.map(::normalizeDeepLink).filter { it.isNotEmpty() }) {
             val single = payload.startsWith("http://") || payload.startsWith("https://") ||
-                payload.startsWith("throne://") || subscribeLink(payload) != null
+                payload.startsWith("throne://", ignoreCase = true) || subscribeLink(payload) != null
             if (single) importText(activity, payload, gid) else batch.add(payload)
         }
         if (batch.isNotEmpty()) importInto(activity, batch.joinToString("\n"), gid)
@@ -104,13 +113,13 @@ object SubscribeFlows {
      * null for any other text. An addsub link whose payload does not decode is null too (the desktop ignores it).
      */
     fun subscribeLink(text: String): SubscribeLink? {
-        val content = text.trim()
+        val content = normalizeDeepLink(text)
         if (content.contains('\n')) return null
         if (content.startsWith("clash://install-config", ignoreCase = true)) {
             val uri = Uri.parse(content)
             return SubscribeLink(uri.getQueryParameter("url").orEmpty(), uri.getQueryParameter("name").orEmpty())
         }
-        if (!content.startsWith("throne://")) return null
+        if (!content.startsWith("throne://", ignoreCase = true)) return null
         val uri = Uri.parse(content)
         if (!uri.host.equals("addsub", ignoreCase = true)) return null
         val path = uri.path ?: return null
@@ -150,8 +159,8 @@ object SubscribeFlows {
     private fun importPayloads(activity: FragmentActivity, payloads: List<ImportFile>, gid: Long) {
         val batch = ArrayList<ImportFile>()
         for (payload in payloads) {
-            val text = payload.text
-            val single = text.startsWith("http://") || text.startsWith("https://") || text.startsWith("throne://") ||
+            val text = normalizeDeepLink(payload.text)
+            val single = text.startsWith("http://") || text.startsWith("https://") || text.startsWith("throne://", ignoreCase = true) ||
                 subscribeLink(text) != null
             if (single) importText(activity, text, gid, payload.name) else batch.add(payload)
         }
