@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -139,12 +140,12 @@ class RenownScreenshotTest {
             waitUi(500)
 
             // 4. Switch Monitoring Panel to Traffic History (showing real Room v24 time-series chart)
-            onView(withId(R.id.tab_monitor_history)).perform(click())
+            onView(withId(R.id.tab_monitor_history)).perform(scrollTo(), click())
             waitUi(900)
             capture("04_monitoring_traffic_history_portrait.png")
 
             // Switch back to Logs tab before landscape capture
-            onView(withId(R.id.tab_monitor_logs)).perform(click())
+            onView(withId(R.id.tab_monitor_logs)).perform(scrollTo(), click())
             waitUi(500)
 
             // 5. Landscape Mode — single-row Windows Throne Desktop ribbon + wide Server Table + Monitoring Panel

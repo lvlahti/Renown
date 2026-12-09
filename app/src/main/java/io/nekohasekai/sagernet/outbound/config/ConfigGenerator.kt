@@ -1208,6 +1208,10 @@ class ConfigGenerator @JvmOverloads constructor(
         race.members[Tags.DNS_DIRECT] = directTags
 
         if (!state.forTest) {
+            // A bare Direct outbound adds no dial behavior. sing-box rejects it as a DNS detour.
+            val directProxy = state.outbounds.any {
+                it is JsonObject && it.string("tag") == Tags.PROXY && it.string("type") == "direct" && it.size == 2
+            }
             val remoteAddresses = roleAddresses(settings.remoteDns)
             val remoteTags = dnsRoleTags(Tags.DNS_REMOTE, remoteAddresses.size)
             race.members[Tags.DNS_REMOTE] = remoteTags
@@ -1219,7 +1223,7 @@ class ConfigGenerator @JvmOverloads constructor(
                 }
                 remoteDnsObj["tag"] = remoteTags[i]
                 remoteDnsObj["domain_resolver"] = Tags.DNS_LOCAL
-                remoteDnsObj["detour"] = Tags.PROXY
+                if (!directProxy) remoteDnsObj["detour"] = Tags.PROXY
                 servers.add(remoteDnsObj)
             }
         }

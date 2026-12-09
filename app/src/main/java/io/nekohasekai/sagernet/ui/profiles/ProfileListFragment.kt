@@ -25,6 +25,7 @@ import io.nekohasekai.sagernet.ui.ConfigurationFragment
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.ThemedActivity
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
+import io.nekohasekai.sagernet.widget.applyInsetMargin
 import io.nekohasekai.sagernet.widget.applyListInsets
 import io.nekohasekai.sagernet.widget.updateBasePadding
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +93,9 @@ class ProfileListFragment : Fragment(R.layout.layout_profile_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         list = view.findViewById(R.id.configuration_list)
-        list.applyListInsets(ime = true)
+        // Apply side insets to the shared viewport so headers and rows start at the same X coordinate.
+        view.findViewById<View>(R.id.server_table_hscroll).applyInsetMargin(horizontal = true)
+        list.applyListInsets(ime = true, horizontal = false)
         emptyHint = view.findViewById(R.id.profiles_empty)
         emptyHint.applyListInsets()
         if (host?.select == true) {

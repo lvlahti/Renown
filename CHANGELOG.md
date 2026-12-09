@@ -28,7 +28,8 @@ Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stabili
 
 - Connect opens the Android VPN consent screen from the active app. Denial leaves Tun mode selected and a subsequent tap can request consent again.
 - Service startup failures and device restrictions now have distinct messages. Cold core binding uses the resumed activity and preserves coroutine cancellation.
-- The monitoring panel reserves room for profile rows in short landscape windows.
+- VPN profiles using a bare Direct outbound start with a valid DNS configuration.
+- The monitoring panel reserves room for profile rows in short landscape windows. The table applies display cutout insets to the shared header and row viewport.
 
 ### Fixed — Security, Reliability & Real Time-Series History
 - **Android Keystore AES-256-GCM Encrypted OTP Storage** (`OtpStore`): Migrated OTP secrets from plaintext `renown_otp.json` to hardware-backed Keystore AES-256-GCM (`renown_otp.enc`) with OS `FileChannel.lock()` cross-process safety and automatic verified migration + zero-wipe deletion of legacy plaintext files.
