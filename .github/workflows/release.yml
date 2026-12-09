@@ -1,4 +1,4 @@
-name: Renown Release
+name: Throid Release
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       GOMOBILE_VERSION: "v0.1.13"
 
     steps:
-      - name: Checkout Renown
+      - name: Checkout Throid
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -46,7 +46,7 @@ jobs:
           path: |
             app/libs/ThroneCore.aar
             app/src/main/assets/schema/sing-box.json
-          key: renown-core-${{ steps.core.outputs.ref }}-${{ steps.core.outputs.script_sha }}-${{ env.GO_VERSION }}-${{ env.NDK_VERSION }}
+          key: throid-core-${{ steps.core.outputs.ref }}-${{ steps.core.outputs.script_sha }}-${{ env.GO_VERSION }}-${{ env.NDK_VERSION }}
 
       - name: Setup Java 17
         uses: actions/setup-java@v4

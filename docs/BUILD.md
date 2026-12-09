@@ -1,4 +1,4 @@
-# Building Renown
+# Building Throid
 
 ## Prerequisites
 
@@ -25,12 +25,12 @@ go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
 go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
 
 # Compile native core for arm64-v8a, armeabi-v7a, x86_64
-(cd ../Throne && DEST="$PWD/../Renown/app/libs" bash script/build_android.sh)
+(cd ../Throne && DEST="$PWD/../Throid/app/libs" bash script/build_android.sh)
 
 # Generate sing-box schema asset
 TAGS=$(sed -n 's/^TAGS="\(.*\)"$/\1/p' ../Throne/script/build_android.sh)
 mkdir -p app/src/main/assets/schema
-(cd ../Throne/core && CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$PWD/../../Renown/app/src/main/assets/schema/sing-box.json")
+(cd ../Throne/core && CGO_ENABLED=0 go run -trimpath -ldflags=-checklinkname=0 -tags "$TAGS,with_purego" ./cmd/schemagen -o "$PWD/../../Throid/app/src/main/assets/schema/sing-box.json")
 ```
 
 ## 2. Fetch Bundled Routing Profiles & Dashboard Assets
@@ -64,10 +64,10 @@ python3 buildScript/dashboard_css.py app/src/main/assets/sb-dashboard
 ```
 
 APKs are written to `app/build/outputs/apk/oss/{debug,release}/`:
-- `Renown-<version>-arm64-v8a[-debug].apk`
-- `Renown-<version>-armeabi-v7a[-debug].apk`
-- `Renown-<version>-x86_64[-debug].apk`
-- `Renown-<version>-universal[-debug].apk`
+- `Throid-<version>-arm64-v8a[-debug].apk`
+- `Throid-<version>-armeabi-v7a[-debug].apk`
+- `Throid-<version>-x86_64[-debug].apk`
+- `Throid-<version>-universal[-debug].apk`
 
 ---
 

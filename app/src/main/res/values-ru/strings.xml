@@ -3480,5 +3480,5 @@
     <string name="scan_resolver_profile_takes">Профиль «%1$s» теперь берёт резолверы из списка IP «%2$s».</string>
     <string name="vpn_consent_missing">Android не смог открыть окно разрешения VPN. Убедитесь, что устройство поддерживает VPN-подключения.</string>
     <string name="vpn_consent_blocked">Android заблокировал запрос разрешения VPN. Проверьте настройки VPN и ограничения профиля и повторите попытку.</string>
-    <string name="connection_start_failed">Не удалось запустить подключение. Откройте Renown и повторите попытку.</string>
+    <string name="connection_start_failed">Не удалось запустить подключение. Откройте Throid и повторите попытку.</string>
 </resources>

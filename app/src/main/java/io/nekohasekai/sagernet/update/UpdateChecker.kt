@@ -21,18 +21,19 @@ import java.io.InputStream
 
 /**
  * GitHub releases of ThroneForAndroid (the desktop's CheckUpdate: `allow_beta_update` admits pre-releases). A release
- * built by CI carries `throne-update.json` (buildScript/release_assets.py) and can be installed in-app; older releases
+ * built by CI carries `throid-update.json` (buildScript/release_assets.py) and can be installed in-app; older releases
  * are offered in the browser only.
  */
 object UpdateChecker {
 
-    const val REPOSITORY = "lvlahti/Renown"
+    const val REPOSITORY = "lvlahti/Throid"
     const val RELEASES_PAGE = "https://github.com/$REPOSITORY/releases"
     private const val RELEASES_API = "https://api.github.com/repos/$REPOSITORY/releases?per_page=20"
 
     // The API host, not raw.githubusercontent.com, which is blocked where the releases call still works (as desktop).
     private const val CHANGELOG_API = "https://api.github.com/repos/$REPOSITORY/contents/CHANGELOG.md"
-    private const val MANIFEST = "renown-update.json"
+    private const val MANIFEST = "throid-update.json"
+    private const val LEGACY_MANIFEST = "renown-update.json"
     private const val MAX_MANIFESTS = 5
     private const val MAX_MANIFEST_BYTES = 256 * 1024
     private const val MAX_CHANGELOG_BYTES = 1024 * 1024
@@ -100,9 +101,9 @@ object UpdateChecker {
         var best: Pair<Release, JSONObject>? = null
         // A newer release whose manifest is unreadable (its host can fail where the API answers) fails the check.
         var manifestError: String? = null
-        for (release in candidates.filter { r -> r.assets.any { it.name == MANIFEST } }.take(MAX_MANIFESTS)) {
+        for (release in candidates.filter { r -> r.assets.any { it.name == MANIFEST || it.name == LEGACY_MANIFEST } }.take(MAX_MANIFESTS)) {
             val manifest = try {
-                fetchManifest(client, release.assets.first { it.name == MANIFEST })
+                fetchManifest(client, release.assets.firstOrNull { it.name == MANIFEST } ?: release.assets.first { it.name == LEGACY_MANIFEST })
             } catch (e: Exception) {
                 Logs.w("Update manifest of ${release.tag}: ${e.readableMessage}")
                 if (manifestError == null) manifestError = "${release.tag}: ${e.readableMessage}"
@@ -117,7 +118,7 @@ object UpdateChecker {
         manifestError?.let { return Result.Failed(it) }
 
         // Releases without a manifest predate the in-app updater: open them in the browser.
-        val legacy = candidates.firstOrNull { r -> r.assets.none { it.name == MANIFEST } } ?: return Result.UpToDate
+        val legacy = candidates.firstOrNull { r -> r.assets.none { it.name == MANIFEST || it.name == LEGACY_MANIFEST } } ?: return Result.UpToDate
         return Result.Available(
             Offer(
                 legacy, legacy.tag.removePrefix("v"), 0, null, null, null,
