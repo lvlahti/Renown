@@ -29,7 +29,7 @@ Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stabili
 - Connect opens the Android VPN consent screen from the active app. Denial leaves Tun mode selected and a subsequent tap can request consent again.
 - Service startup failures and device restrictions now have distinct messages. Cold core binding uses the resumed activity and preserves coroutine cancellation.
 - VPN profiles using a bare Direct outbound start with a valid DNS configuration.
-- The monitoring panel reserves room for profile rows in short landscape windows. The table applies display cutout insets to the shared header and row viewport.
+- The monitoring panel reserves room for profile rows in short landscape windows. The table applies display cutout insets to the shared header and row viewport, removes legacy 80dp FAB bottom padding so scrolled-to-bottom landscape lists remain readable, and avoids double-applying bottom navigation bar insets inside `MainActivity`.
 
 ### Fixed — Security, Reliability & Real Time-Series History
 - **Android Keystore AES-256-GCM Encrypted OTP Storage** (`OtpStore`): Migrated OTP secrets from plaintext `renown_otp.json` to hardware-backed Keystore AES-256-GCM (`renown_otp.enc`) with OS `FileChannel.lock()` cross-process safety and automatic verified migration + zero-wipe deletion of legacy plaintext files.
@@ -41,8 +41,8 @@ Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stabili
 - Removed 12 obsolete legacy UI & branding files (`ServiceButton.kt`, `FabProgressBehavior.kt`, `StatsBar.kt`, `layout_stats_bar_content.xml`, `layout-land/layout_stats_bar_content.xml`, `stats_bar_menu.xml`, `main_drawer_menu.xml`, `fab_focus_ring.xml`, `ic_renown_foreground.xml`, `ic_renown_monochrome.xml`, `ic_throne_tile.xml`, `ic_qu_shadowsocks_foreground.xml`).
 
 ### Added — Verification & CI
-- Expanded JVM unit/security/routing/table tests to **58 tests** (`OfficialRoutePresetsTest`, `OtpStoreEncryptionTest`, `TrafficTimeSeriesTest`, `ServerTableConfigTest`, expanded `TunnelHealthBackoffTest`).
-- Added real Android Emulator instrumentation test & screenshot capture (`RenownScreenshotTest`) running on KVM in GitHub Actions (`ci.yml`).
+- Expanded JVM unit/security/routing/table/binding tests to **63 tests** (`CoreServiceBindPolicyTest`, `OfficialRoutePresetsTest`, `OtpStoreEncryptionTest`, `TrafficTimeSeriesTest`, `ServerTableConfigTest`, expanded `TunnelHealthBackoffTest`).
+- Added 4 Android 14 KVM emulator instrumentation suites in GitHub Actions (`ci.yml`): `VpnConsentTest` (denial, retry, accept, live VPN tunnel, disconnect, reconnect, pre/post-consent imports), `CoreServiceAndConnectivityTest` (cold CoreService bind, config import, real HTTP CONNECT traffic, Bypass Iran `sing-box` route evaluation, VpnService AIDL), `ServerTableLayoutTest` (12-profile vertical layout, header/cell alignment, compact/normal modes, portrait/landscape bottom scroll, monitoring panel collapse/expand), and `RenownScreenshotTest` (desktop UI, Bypass Iran 1-tap, Keystore OTP, and authentic screenshots).
 
 ## [1.0.0] - 2026-12-09
 

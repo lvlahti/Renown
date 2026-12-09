@@ -45,6 +45,24 @@
 
 Android shows its VPN permission dialog the first time you choose **Connect** in Tun mode. After declining, choose **Connect** again to retry.
 
+---
+
+## Screenshots (Captured on Android 14 Emulator)
+
+| Portrait Main | Bypass Iran Active | Desktop Routing Menu |
+| :---: | :---: | :---: |
+| ![Portrait Main](docs/screenshots/01_main_portrait.png) | ![Bypass Iran Active](docs/screenshots/02_bypass_iran_active_portrait.png) | ![Routing Menu](docs/screenshots/03_desktop_routing_menu_portrait.png) |
+
+| Traffic History Panel | Desktop Settings | About & Green Logo |
+| :---: | :---: | :---: |
+| ![Traffic History](docs/screenshots/04_monitoring_traffic_history_portrait.png) | ![Desktop Settings](docs/screenshots/06_settings_desktop_portrait.png) | ![About](docs/screenshots/08_about_page_portrait.png) |
+
+**Landscape Mode (Windows Throne Desktop Ribbon + Server Table + Monitoring Panel):**
+
+![Landscape Main](docs/screenshots/05_main_landscape.png)
+
+---
+
 ## Documentation
 
 | Document | Purpose |
