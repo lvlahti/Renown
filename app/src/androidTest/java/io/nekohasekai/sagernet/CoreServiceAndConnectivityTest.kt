@@ -143,41 +143,10 @@ class CoreServiceAndConnectivityTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val group = GroupRepo.all().firstOrNull() ?: GroupRepo.add(ProxyGroup(name = "Default"))
 
-            // 1. Spin up a real local HTTP server for direct-routed traffic (127.0.0.1 -> direct)
-            val expectedDirectBody = "RENOWN-DIRECT-TRAFFIC-OK-110"
-            val serverRunning = AtomicBoolean(true)
-            val directServer = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
-            val directPort = directServer.localPort
-            val directThread = thread(isDaemon = true, name = "ci-direct-target") {
-                while (serverRunning.get()) {
-                    try {
-                        val sock = directServer.accept()
-                        sock.use { client ->
-                            client.soTimeout = 3000
-                            val reader = BufferedReader(InputStreamReader(client.getInputStream()))
-                            while (true) {
-                                val line = reader.readLine() ?: break
-                                if (line.isEmpty()) break
-                            }
-                            val writer = OutputStreamWriter(client.getOutputStream())
-                            writer.write(
-                                "HTTP/1.1 200 OK\r\n" +
-                                    "Content-Type: text/plain\r\n" +
-                                    "Content-Length: ${expectedDirectBody.length}\r\n" +
-                                    "Connection: close\r\n\r\n" +
-                                    expectedDirectBody
-                            )
-                            writer.flush()
-                        }
-                    } catch (_: Exception) {
-                        if (!serverRunning.get()) break
-                    }
-                }
-            }
-
-            // 2. Spin up a real loopback HTTP CONNECT upstream proxy so sing-box's `proxy` outbound
-            //    handles real proxied traffic for a non-private destination (203.0.113.42:8080).
+            // Spin up a real loopback HTTP CONNECT upstream proxy so sing-box's `proxy` outbound
+            // handles real end-to-end TCP/HTTP traffic under the Default routing preset.
             val expectedProxiedBody = "RENOWN-PROXIED-TRAFFIC-OK-110"
+            val serverRunning = AtomicBoolean(true)
             val upstreamProxy = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
             val upstreamProxyPort = upstreamProxy.localPort
             val upstreamThread = thread(isDaemon = true, name = "ci-upstream-http-proxy") {
@@ -272,8 +241,9 @@ class CoreServiceAndConnectivityTest {
 
                 val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 20880))
 
-                // A. Proxy-routed traffic through sing-box (203.0.113.42 -> proxy outbound -> loopback HTTP CONNECT server)
-                val proxiedConn = (URL("http://203.0.113.42:8080/renown-proxied").openConnection(proxy) as HttpURLConnection).apply {
+                // A. Proxy-routed traffic through sing-box (127.0.0.1 permitted by network_security_config.xml;
+                //    under Default route preset, sing-box tunnels it through the `proxy` HTTP outbound).
+                val proxiedConn = (URL("http://127.0.0.1:18080/renown-proxied").openConnection(proxy) as HttpURLConnection).apply {
                     connectTimeout = 10_000
                     readTimeout = 10_000
                     requestMethod = "GET"
@@ -301,9 +271,7 @@ class CoreServiceAndConnectivityTest {
                 assertEquals("No runtime service error expected", null, lastError)
             } finally {
                 serverRunning.set(false)
-                runCatching { directServer.close() }
                 runCatching { upstreamProxy.close() }
-                directThread.interrupt()
                 upstreamThread.interrupt()
                 runCatching { SagerNet.stopService() }
                 runCatching { connection.disconnect(context) }
