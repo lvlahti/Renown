@@ -144,6 +144,9 @@
     <string name="stopping">Shutting down…</string>
     <string name="vpn_error">%s</string>
     <string name="vpn_permission_denied">Permission denied to create a VPN service</string>
+    <string name="vpn_consent_missing">Android could not open the VPN permission screen. Check that your device supports VPN connections.</string>
+    <string name="vpn_consent_blocked">Android blocked the VPN permission request. Check your VPN settings and any restrictions on this profile, then try again.</string>
+    <string name="connection_start_failed">Could not start the connection. Open Renown and try again.</string>
     <string name="reboot_required">Failed to start VPN service. You might need to reboot your
         device.</string>
     <!-- alert category -->
@@ -1927,10 +1930,6 @@
     <string name="vpn_settings_missing">This device has no VPN settings screen</string>
 
     <!-- VPN consent -->
-    <string name="vpn_dialog_missing_title">VPN confirmation unavailable</string>
-    <string name="vpn_dialog_missing_message">This device has no screen to confirm VPN access, so Renown cannot ask for it. Grant it once over adb:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nor switch the service mode to \"Proxy only\".</string>
-    <string name="vpn_dialog_use_proxy">Use proxy mode</string>
-    <string name="vpn_dialog_copy_command">Copy command</string>
 
     <!-- Widgets -->
     <string name="widget_toggle_name">Toggle</string>

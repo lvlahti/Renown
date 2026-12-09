@@ -51,7 +51,7 @@ import java.io.File
  * 4. Real persistent Room v24 `traffic_samples` time-series chart rendering in Monitoring Panel.
  * 5. Portrait and Landscape responsive layouts.
  * 6. Desktop-reorganized Settings workstation (Basic / Routing / Tun / Presets / Integration).
- * 7. About screen & official monochrome circular Renown launcher icon.
+ * 7. About screen & official green Renown launcher icon.
  * 8. Android Keystore AES-256-GCM encrypted OTP persistence on real Android Keystore.
  *
  * Captures authentic device/emulator screenshots into `externalFilesDir/screenshots/`.
@@ -82,16 +82,18 @@ class RenownScreenshotTest {
         context.getSharedPreferences("first_start", android.content.Context.MODE_PRIVATE)
             .edit().putBoolean("prompts_shown", true).apply()
 
+        DataStore.serviceError = ""
+        device.pressHome()
         seedRealisticData()
     }
 
     @Test
     fun verifyDesktopUiAndCaptureAllScreenshots() {
-        // Verify official monochrome launcher icon drawable loads cleanly.
+        // Verify official green launcher icon drawable loads cleanly.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertNotNull("Launcher icon must resolve", ContextCompat.getDrawable(context, R.mipmap.ic_launcher))
         assertNotNull("Round launcher icon must resolve", ContextCompat.getDrawable(context, R.mipmap.ic_launcher_round))
-        assertNotNull("About monochrome logo must resolve", ContextCompat.getDrawable(context, R.drawable.ic_renown_logo_about))
+        assertNotNull("About green logo must resolve", ContextCompat.getDrawable(context, R.drawable.ic_renown_logo_about))
 
         // Verify Android Keystore AES-GCM OTP encryption on real Android runtime.
         verifyKeystoreOtpPersistence()
@@ -171,7 +173,7 @@ class RenownScreenshotTest {
             waitUi(900)
             capture("07_settings_routing_portrait.png")
 
-            // 7. About Page showing new official monochrome Renown logo & version
+            // 7. About Page showing new official green Renown logo & version
             scenario.onActivity {
                 it.displayFragmentWithId(R.id.nav_about)
             }

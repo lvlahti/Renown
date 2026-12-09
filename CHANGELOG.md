@@ -4,7 +4,7 @@ All notable changes to **Renown** are documented in this file.
 
 ## [1.1.0] - 2026-12-09
 
-Major **Throne Desktop UI Overhaul, Monochrome Logo Rebranding, Bypass Iran & Stability Update** (`VERSION_CODE=110`).
+Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stability Update** (`VERSION_CODE=110`).
 
 ### Added — Throne Desktop UI Overhaul (Portrait, Landscape, Tablet & Persian RTL)
 - **Desktop Top Bar & 5-Menu Hierarchy** (`DesktopMenuController`, `layout_main.xml`, `layout-land/layout_main.xml`, `layout-sw600dp/layout_main.xml`): Replaced the Material FAB + hidden-drawer primary navigation with Throne Desktop's recognizable **Program**, **Settings**, **Groups**, **Routing**, and **Tools** dropdown menus alongside a compact square mode-ring **Start/Stop** button (`DesktopStartStopButton`).
@@ -20,9 +20,15 @@ Major **Throne Desktop UI Overhaul, Monochrome Logo Rebranding, Bypass Iran & St
 - **Prominent 1-Tap Bypass Iran Control**: Directly on the main top bar and in the Routing menu with clear active visual state; activates immediately without manual download or setup.
 - **Raw Desktop Routing Validation & Zero Silent Fallback** (`RawRouteValidator`, `ConfigGenerator.buildRawRouteSection`, `RouteManager`): Compatible Throne Desktop raw JSON routing profiles now compile and execute directly on Android sing-box; profiles using desktop-only fields (`process_path`, `tls_spoof`, `preferred_by`, local rule-sets) fail explicitly with clear diagnostics and require explicit user confirmation before switching to Default.
 
-### Changed — New Official Monochrome Renown Logo
-- Replaced the previous v1.0.0 gold crown-and-shield artwork across all launcher densities (`mdpi`–`xxxhdpi`), adaptive foreground/background/monochrome icons, round icons, splash screens, About screen, TV banner, notification/Quick Settings tile silhouette (`ic_renown_tile`), and README branding using the supplied monochrome circular troll-and-crown master artwork (`branding/renown_logo_master.png`, generated via `tools/generate_branding_assets.py`).
-- Documented logo provenance, technical adaptations, and unresolved third-party artwork/trademark notices in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
+### Changed — Green Renown logo
+
+- Updated the launcher, adaptive, round, themed, splash, About, TV, notification, and Quick Settings artwork. The README uses the same green crown.
+
+### Fixed — Android VPN consent and service startup
+
+- Connect opens the Android VPN consent screen from the active app. Denial leaves Tun mode selected and a subsequent tap can request consent again.
+- Service startup failures and device restrictions now have distinct messages. Cold core binding uses the resumed activity and preserves coroutine cancellation.
+- The monitoring panel reserves room for profile rows in short landscape windows.
 
 ### Fixed — Security, Reliability & Real Time-Series History
 - **Android Keystore AES-256-GCM Encrypted OTP Storage** (`OtpStore`): Migrated OTP secrets from plaintext `renown_otp.json` to hardware-backed Keystore AES-256-GCM (`renown_otp.enc`) with OS `FileChannel.lock()` cross-process safety and automatic verified migration + zero-wipe deletion of legacy plaintext files.

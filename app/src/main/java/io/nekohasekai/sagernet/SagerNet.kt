@@ -91,19 +91,17 @@ class SagerNet : Application(),
 
         if (isMainProcess) {
             registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                    updateForegroundActivity(activity)
-                }
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
 
-                override fun onActivityStarted(activity: Activity) {
-                    updateForegroundActivity(activity)
-                }
+                override fun onActivityStarted(activity: Activity) = Unit
 
                 override fun onActivityResumed(activity: Activity) {
                     updateForegroundActivity(activity)
                 }
 
-                override fun onActivityPaused(activity: Activity) = Unit
+                override fun onActivityPaused(activity: Activity) {
+                    clearForegroundActivity(activity)
+                }
 
                 override fun onActivityStopped(activity: Activity) = Unit
 

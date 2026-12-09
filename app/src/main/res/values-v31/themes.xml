@@ -15,4 +15,18 @@
         <item name="cardElevatedSurfaceColor">@color/monet_card_elevated</item>
     </style>
 
+    <style name="Theme.Start" parent="Theme.MaterialComponents.DayNight">
+        <item name="android:windowBackground">@color/throne_qdark_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/throne_qdark_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:statusBarColor">@color/throne_qdark_bg</item>
+        <item name="android:navigationBarColor">@color/throne_qdark_bg</item>
+        <item name="colorPrimary">@color/throne_qdark_primary</item>
+        <item name="colorPrimaryDark">@color/throne_qdark_dark</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
 </resources>

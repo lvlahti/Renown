@@ -19,7 +19,7 @@
 - **True Throne Desktop UI Overhaul (Portrait, Landscape, Tablet & Persian RTL)**
   - **5-Menu Desktop Top Bar**: Direct touch-friendly dropdown menus for **Program**, **Settings**, **Groups**, **Routing**, and **Tools** alongside a compact square mode-ring **Start/Stop** button — no oversized Material FAB or hidden drawer navigation.
   - **Compact Desktop Controls**: Direct top-bar controls for **Tun mode**, **Local proxy**, **1-tap Bypass Iran**, **Routing profile picker**, **WARP**, and **AdBlock**.
-  - **Responsive Multi-Column Server Table**: Sticky clickable sortable headers (`Type`, `Name`, `Address`, `Port`, `Latency`, `Exit IP`, `Speed`, `Traffic`, `Status`), synchronized horizontal scrolling, configurable columns & compact rows, inline Funnel filter, alternating row tint, `✓` active row highlight, multi-select, long-press context menu, and expandable inline row details.
+  - **Single-Column Profile List with Aligned Server Columns**: Sticky clickable sortable headers (`Type`, `Name`, `Address`, `Port`, `Latency`, `Exit IP`, `Speed`, `Traffic`, `Status`), synchronized horizontal scrolling, configurable columns & compact rows, inline Funnel filter, alternating row tint, `✓` active row highlight, multi-select, long-press context menu, and expandable inline row details.
   - **Integrated Collapsible & Resizable Monitoring Panel**: Docked below the server table with instant tabs for **Logs**, **Connections**, **Traffic Graph**, **Runtime Stats**, and **Traffic History** (real 5-minute Room v24 time-series charts distinct from lifetime cumulative totals).
   - **Desktop Settings Workstation**: Mirrors Throne Desktop's 5 dialogs (**Basic Settings**, **Routing Settings**, **Tun Settings**, **Preset Settings**, **Integration**) with sub-tabs, Qt `QGroupBox`-style category headers, and a two-pane tablet rail.
   - **5 Authentic Throne Desktop Themes**: **QDarkStyle Dark Slate** (default), **BlackSoft**, **FlatGray**, **LightBlue**, and **SoftPink**, plus AMOLED overlay and Monet dynamic color.
@@ -42,11 +42,14 @@
 
 ---
 
+
+Android shows its VPN permission dialog the first time you choose **Connect** in Tun mode. After declining, choose **Connect** again to retry.
+
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
-| [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md) | Official monochrome logo provenance, asset generation, and third-party artwork/trademark notices |
+| [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md) | Official green logo provenance, asset generation, and third-party artwork/trademark notices |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Two-process architecture, `ThroneCore.aar` JNI/Go bridge, Room DB, AIDL IPC |
 | [docs/FEATURE_PARITY.md](docs/FEATURE_PARITY.md) | Complete Throne Desktop vs. Renown feature-parity matrix |
 | [docs/UI_UX.md](docs/UI_UX.md) | Visual identity, Desktop theme tokens, mobile adaptation guide |

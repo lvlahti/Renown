@@ -11,9 +11,10 @@ import io.nekohasekai.sagernet.aidl.ICoreService
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
 
 /** Raised when binding to [CoreService] fails across all binding strategies and retries. */
 class CoreServiceBindException(
@@ -108,11 +109,10 @@ object CoreServiceClient {
     private const val CONNECT_TIMEOUT_MS = 15_000L
     private const val MAX_CONNECT_ATTEMPTS = 2
 
-    private class Connection : ServiceConnection, IBinder.DeathRecipient {
+    private class Connection : ServiceConnection {
         val service = CompletableDeferred<ICoreService>()
 
         override fun onServiceConnected(name: ComponentName?, binder: IBinder) {
-            runCatching { binder.linkToDeath(this, 0) }
             service.complete(ICoreService.Stub.asInterface(binder))
         }
 
@@ -121,8 +121,6 @@ object CoreServiceClient {
         override fun onBindingDied(name: ComponentName?) = died("core service binding died")
 
         override fun onNullBinding(name: ComponentName?) = died("core service returned null binding")
-
-        override fun binderDied() = died("core service died")
 
         private fun died(reason: String) {
             service.completeExceptionally(IllegalStateException(reason))
@@ -192,10 +190,12 @@ object CoreServiceClient {
             }
             try {
                 val binder = try {
-                    withTimeout(CONNECT_TIMEOUT_MS) { connection.service.await() }
+                    withTimeoutOrNull(CONNECT_TIMEOUT_MS) { connection.service.await() }
+                        ?: throw IllegalStateException("core service did not connect within ${CONNECT_TIMEOUT_MS}ms")
                 } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
                     lastConnectError = e
-                    val transient = e is TimeoutCancellationException || e is IllegalStateException
+                    val transient = e is IllegalStateException
                     if (transient && attempt < MAX_CONNECT_ATTEMPTS) {
                         Logs.w("CoreServiceClient: connect attempt $attempt failed (${e.message}), retrying")
                         delay(200L)
@@ -226,6 +226,8 @@ object CoreServiceClient {
             override fun onServiceDisconnected(name: ComponentName?) = onDisconnected()
 
             override fun onBindingDied(name: ComponentName?) = onDisconnected()
+
+            override fun onNullBinding(name: ComponentName?) = onDisconnected()
         }
         var bound = safeBind(app, connection, important = true)
         if (!bound) {

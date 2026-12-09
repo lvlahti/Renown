@@ -1439,10 +1439,6 @@
     <string name="use_system_theme_summary">Использовать системные цвета Monet (Android 12+)</string>
     <string name="vmess_authenticated_length">Длина аутентификации</string>
     <string name="vmess_global_padding">Глобальное заполнение</string>
-    <string name="vpn_dialog_copy_command">Копировать команду</string>
-    <string name="vpn_dialog_missing_message">На этом устройстве нет экрана для подтверждения доступа к VPN, поэтому Throne не может его запросить. Выдайте его один раз через adb:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nлибо переключите режим службы на «Только прокси».</string>
-    <string name="vpn_dialog_missing_title">Подтверждение VPN недоступно</string>
-    <string name="vpn_dialog_use_proxy">Использовать режим прокси</string>
     <string name="vpn_ipv6">Tun IPv6</string>
     <string name="vpn_ipv6_sum">Выдать tun IPv6-адрес и маршрутизировать IPv6 через него</string>
     <string name="vpn_settings_missing">На этом устройстве нет экрана настроек VPN</string>
@@ -3482,4 +3478,7 @@
     <string name="scan_resolver_editor_takes">Открытый редактор профиля «%1$s» теперь берёт резолверы из списка IP «%2$s»; сохраните профиль там, чтобы не потерять изменение.</string>
     <string name="scan_resolver_profile_store_failed">Не удалось сохранить профиль.</string>
     <string name="scan_resolver_profile_takes">Профиль «%1$s» теперь берёт резолверы из списка IP «%2$s».</string>
+    <string name="vpn_consent_missing">Android не смог открыть окно разрешения VPN. Убедитесь, что устройство поддерживает VPN-подключения.</string>
+    <string name="vpn_consent_blocked">Android заблокировал запрос разрешения VPN. Проверьте настройки VPN и ограничения профиля и повторите попытку.</string>
+    <string name="connection_start_failed">Не удалось запустить подключение. Откройте Renown и повторите попытку.</string>
 </resources>

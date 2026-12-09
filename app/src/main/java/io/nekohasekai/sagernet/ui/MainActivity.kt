@@ -2,7 +2,6 @@ package io.nekohasekai.sagernet.ui
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -114,6 +113,7 @@ class MainActivity : ThemedActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        connectionRequest.restoreState()
         MessageStore.setCurrentActivity(this)
 
         binding = LayoutMainBinding.inflate(layoutInflater)
@@ -669,8 +669,8 @@ class MainActivity : ThemedActivity(),
         connection.connect(this, this)
     }
 
-    private val connect = registerForActivityResult(VpnRequestActivity.StartService()) {
-        if (it) snackbar(R.string.vpn_permission_denied).show()
+    private val connectionRequest = VpnConnectionRequest(this) { message ->
+        message?.let { snackbar(it).show() }
     }
 
     private val firstStart = FirstStartPrompts(this)
@@ -702,15 +702,7 @@ class MainActivity : ThemedActivity(),
         }
     }
 
-    private fun launchConnect() {
-        try {
-            connect.launch(null)
-        } catch (_: ActivityNotFoundException) {
-            VpnRequestActivity.showConsentUnavailable(this)
-        } catch (_: SecurityException) {
-            VpnRequestActivity.showConsentUnavailable(this)
-        }
-    }
+    private fun launchConnect() = connectionRequest.start()
 
     override fun cbSpeedUpdate(stats: SpeedDisplayData) {
         val pUp = Formatter.formatShortFileSize(this, stats.txRateProxy)

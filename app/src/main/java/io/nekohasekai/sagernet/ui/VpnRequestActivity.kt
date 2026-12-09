@@ -8,108 +8,146 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.VpnService
-import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
-import android.view.ContextThemeWrapper
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.broadcastReceiver
-import io.nekohasekai.sagernet.utils.Theme
 
 class VpnRequestActivity : AppCompatActivity() {
     private var receiver: BroadcastReceiver? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        if (getSystemService<KeyguardManager>()!!.isKeyguardLocked) {
-            receiver = broadcastReceiver { _, _ -> launchConnect() }
-            if (SDK_INT >= 33) {
-                registerReceiver(
-                    receiver,
-                    IntentFilter(Intent.ACTION_USER_PRESENT),
-                    Context.RECEIVER_EXPORTED
-                )
-            } else {
-                registerReceiver(receiver, IntentFilter(Intent.ACTION_USER_PRESENT))
-            }
-        } else launchConnect()
-    }
-
-    private val connect = registerForActivityResult(StartService()) {
-        if (it) Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_LONG).show()
+    private val connectionRequest = VpnConnectionRequest(this) { message ->
+        message?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
         finish()
     }
 
-    private fun launchConnect() {
-        try {
-            connect.launch(null)
-        } catch (_: ActivityNotFoundException) {
-            showConsentUnavailable(ContextThemeWrapper(this, Theme.getTheme())) { finish() }
-        } catch (_: SecurityException) {
-            showConsentUnavailable(ContextThemeWrapper(this, Theme.getTheme())) { finish() }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        connectionRequest.restoreState()
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        if (connectionRequest.isPending || isFinishing || receiver != null) return
+        if (getSystemService<KeyguardManager>()?.isKeyguardLocked == true) {
+            val unlockReceiver = broadcastReceiver { _, _ ->
+                if (getSystemService<KeyguardManager>()?.isKeyguardLocked != true) {
+                    unregisterUnlockReceiver()
+                    connectionRequest.start()
+                }
+            }
+            receiver = unlockReceiver
+            ContextCompat.registerReceiver(
+                this, unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_EXPORTED,
+            )
+        } else {
+            connectionRequest.start()
         }
+    }
+
+    private fun unregisterUnlockReceiver() {
+        receiver?.let(::unregisterReceiver)
+        receiver = null
     }
 
     override fun onDestroy() {
+        unregisterUnlockReceiver()
         super.onDestroy()
-        if (receiver != null) unregisterReceiver(receiver)
+    }
+}
+
+/** Android owns the consent screen. Start the foreground service only after it confirms consent. */
+internal class VpnConnectionRequest(
+    private val activity: AppCompatActivity,
+    private val onComplete: (Int?) -> Unit,
+) {
+    private var pending = false
+    val isPending get() = pending
+
+    private val consent = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        pending = false
+        when {
+            result.resultCode != Activity.RESULT_OK -> onComplete(R.string.vpn_permission_denied)
+            DataStore.serviceMode != Key.MODE_VPN -> onComplete(null)
+            else -> startIfPrepared()
+        }
     }
 
-    class StartService : ActivityResultContract<Void?, Boolean>() {
-        private var cachedIntent: Intent? = null
-
-        override fun getSynchronousResult(
-            context: Context,
-            input: Void?,
-        ): SynchronousResult<Boolean>? {
-            if (DataStore.serviceMode == Key.MODE_VPN) VpnService.prepare(context)?.let { intent ->
-                cachedIntent = intent
-                return null
-            }
-            SagerNet.startService()
-            return SynchronousResult(false)
+    init {
+        activity.savedStateRegistry.registerSavedStateProvider(STATE_KEY) {
+            Bundle().apply { putBoolean(STATE_KEY, pending) }
         }
-
-        override fun createIntent(context: Context, input: Void?) =
-            cachedIntent!!.also { cachedIntent = null }
-
-        override fun parseResult(resultCode: Int, intent: Intent?) =
-            if (resultCode == Activity.RESULT_OK) {
-                SagerNet.startService()
-                false
-            } else {
-                Logs.e("Failed to start VpnService: $intent")
-                true
-            }
     }
 
-    companion object {
+    fun restoreState() {
+        pending = activity.savedStateRegistry.consumeRestoredStateForKey(STATE_KEY)
+            ?.getBoolean(STATE_KEY) == true
+    }
 
-        /**
-         * Some TV, AOSP and vendor builds ship without VpnDialogs, so the consent screen cannot open. The app op can
-         * still be granted over adb (VpnService.prepare then returns null), or the proxy mode used instead.
-         */
-        fun showConsentUnavailable(context: Context, onDismiss: () -> Unit = {}) {
-            val command = "adb shell appops set ${context.packageName} ACTIVATE_VPN allow"
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.vpn_dialog_missing_title)
-                .setMessage(context.getString(R.string.vpn_dialog_missing_message, context.packageName))
-                .setPositiveButton(R.string.vpn_dialog_use_proxy) { _, _ ->
-                    DataStore.serviceMode = Key.MODE_PROXY
-                    SagerNet.startService()
-                }
-                .setNeutralButton(R.string.vpn_dialog_copy_command) { _, _ -> SagerNet.trySetPrimaryClip(command) }
-                .setNegativeButton(android.R.string.cancel, null)
-                .setOnDismissListener { onDismiss() }
-                .show()
+    fun start() {
+        if (pending) return
+        if (DataStore.serviceMode != Key.MODE_VPN) {
+            startService()
+            return
         }
+        val intent = try {
+            VpnService.prepare(activity)
+        } catch (error: SecurityException) {
+            Logs.w(error)
+            onComplete(R.string.vpn_consent_blocked)
+            return
+        }
+        if (intent == null) {
+            startService()
+            return
+        }
+        pending = true
+        try {
+            consent.launch(intent)
+        } catch (error: ActivityNotFoundException) {
+            pending = false
+            Logs.w(error)
+            onComplete(R.string.vpn_consent_missing)
+        } catch (error: SecurityException) {
+            pending = false
+            Logs.w(error)
+            onComplete(R.string.vpn_consent_blocked)
+        }
+    }
+
+    private fun startIfPrepared() {
+        val prepared = try {
+            VpnService.prepare(activity) == null
+        } catch (error: SecurityException) {
+            Logs.w(error)
+            onComplete(R.string.vpn_consent_blocked)
+            return
+        }
+        if (prepared) startService() else onComplete(R.string.vpn_permission_denied)
+    }
+
+    private fun startService() {
+        val started = try {
+            SagerNet.startService() != null
+        } catch (error: SecurityException) {
+            Logs.w(error)
+            false
+        } catch (error: IllegalStateException) {
+            Logs.w(error)
+            false
+        }
+        onComplete(if (started) null else R.string.connection_start_failed)
+    }
+
+    private companion object {
+        const val STATE_KEY = "renown.vpnConsentPending"
     }
 }

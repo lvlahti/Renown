@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.nekohasekai.sagernet.aidl.ISagerNetService
+import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.CoreService
 import io.nekohasekai.sagernet.bg.CoreServiceClient
@@ -20,6 +21,7 @@ import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.renown.route.OfficialRoutePresets
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import moe.matsuri.nb4a.utils.CoreLog
 import org.junit.Assert.assertEquals
@@ -70,7 +72,7 @@ class CoreServiceAndConnectivityTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             // Verify the exact precondition from physical-device testing: VPN permission is NOT yet granted.
             val vpnPrepareIntent = AndroidVpnService.prepare(context)
-            Log.i(TAG, "Pre-VPN-permission state: VpnService.prepare() = $vpnPrepareIntent")
+            assertNotNull("CoreService must work before Android VPN consent", vpnPrepareIntent)
 
             val intent = Intent(context, CoreService::class.java)
             val resolved = context.packageManager.resolveService(intent, 0)
@@ -239,6 +241,15 @@ class CoreServiceAndConnectivityTest {
                 withTimeout(25_000L) { connectedDeferred.await() }
                 Log.i(TAG, "ProxyService reached State.Connected! Testing real proxied HTTP traffic through sing-box 127.0.0.1:20880")
 
+                val statsService = binderConnected.await()
+                val beforeTraffic = withTimeout(8_000L) {
+                    var sample = statsService.liveStats(0L, 0L)
+                    while (sample.times.isEmpty()) {
+                        delay(150L)
+                        sample = statsService.liveStats(0L, 0L)
+                    }
+                    sample
+                }
                 val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 20880))
 
                 // A. Proxy-routed traffic through sing-box (127.0.0.1 permitted by network_security_config.xml;
@@ -254,6 +265,18 @@ class CoreServiceAndConnectivityTest {
                 Log.i(TAG, "Proxied HTTP via sing-box outbound: code=$proxiedCode body=$proxiedBody")
                 assertEquals("HTTP 200 expected for proxied traffic through sing-box", 200, proxiedCode)
                 assertEquals("Proxied payload must traverse sing-box proxy outbound intact", expectedProxiedBody, proxiedBody)
+
+                // Wait for the real transfer to be sampled by the monitoring pipeline.
+                withTimeout(10_000L) {
+                    while (true) {
+                        val values = statsService.liveStats(beforeTraffic.session, beforeTraffic.serial).values
+                        if (values.indices.any { index ->
+                                val field = index % LiveStatsBatch.FIELDS
+                                (field == LiveStatsBatch.PROXY_DOWN || field == LiveStatsBatch.PROXY_UP) && values[index] > 0f
+                            }) break
+                        delay(250L)
+                    }
+                }
 
                 // B. Verify official Bypass Iran route evaluation via CoreService while core is alive
                 val bypassIran = OfficialRoutePresets.activate(OfficialRoutePresets.ID_BYPASS_IRAN)

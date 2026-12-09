@@ -1459,10 +1459,6 @@
     <string name="use_system_theme_summary">استفاده از رنگ‌های Monet سیستم (اندروید 12+)</string>
     <string name="vmess_authenticated_length">طول تأییدشده</string>
     <string name="vmess_global_padding">padding سراسری</string>
-    <string name="vpn_dialog_copy_command">کپی فرمان</string>
-    <string name="vpn_dialog_missing_message">این دستگاه صفحه‌ای برای تأیید دسترسی VPN ندارد، بنابراین Throne نمی‌تواند آن را درخواست کند. یک‌بار از طریق adb اعطا کنید:\n\nadb shell appops set %1$s ACTIVATE_VPN allow\n\nیا حالت سرویس را به «فقط پراکسی» تغییر دهید.</string>
-    <string name="vpn_dialog_missing_title">تأیید VPN در دسترس نیست</string>
-    <string name="vpn_dialog_use_proxy">استفاده از حالت پراکسی</string>
     <string name="vpn_ipv6">IPv6 Tun</string>
     <string name="vpn_ipv6_sum">به tun یک آدرس IPv6 بده و IPv6 را از آن مسیریابی کن</string>
     <string name="vpn_settings_missing">این دستگاه صفحه تنظیمات VPN ندارد</string>
@@ -3404,4 +3400,7 @@
     <string name="desktop_exit_through_profile">پروفایل انتخابی</string>
     <string name="desktop_exit_through_warp">Cloudflare WARP</string>
     <string name="desktop_warp_finder">یافتن نقطه پایانی WARP</string>
+    <string name="vpn_consent_missing">اندروید نتوانست صفحهٔ اجازهٔ VPN را باز کند. بررسی کنید که دستگاه از اتصال VPN پشتیبانی می‌کند.</string>
+    <string name="vpn_consent_blocked">اندروید درخواست اجازهٔ VPN را مسدود کرد. تنظیمات VPN و محدودیت‌های این نمایه را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="connection_start_failed">اتصال آغاز نشد. Renown را باز کنید و دوباره تلاش کنید.</string>
 </resources>

@@ -137,9 +137,12 @@ class DesktopMonitoringPanel(
     @SuppressLint("ClickableViewAccessibility")
     private fun setupSplitter() {
         val density = activity.resources.displayMetrics.density
-        val minHeightPx = (110 * density).toInt()
-        val maxHeightPx = (420 * density).toInt()
-        val defaultHeightPx = (185 * density).toInt()
+        // Keep space for the server table even in short landscape and split-screen windows.
+        val screenHeightDp = activity.resources.configuration.screenHeightDp
+        val maxHeightPx = (minOf(420, screenHeightDp / 3) * density).toInt()
+        val minHeightPx = minOf((110 * density).toInt(), maxHeightPx)
+        val defaultHeightPx = minOf((185 * density).toInt(), maxHeightPx)
+        body.layoutParams = body.layoutParams.apply { height = defaultHeightPx }
 
         var startRawY = 0f
         var startHeight = defaultHeightPx

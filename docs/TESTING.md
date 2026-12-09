@@ -46,11 +46,13 @@ Run all JVM unit, security, and regression tests with:
 2. 1-tap **Bypass Iran** activation directly from the main bar (`OfficialRoutePresets.isBypassIranActive(...)`).
 3. Desktop **Routing** menu hierarchy and official presets.
 4. Real Room v24 `traffic_samples` time-series chart rendering in the Monitoring Panel.
-5. Desktop tabbed **Settings** workstation (Basic & Routing tabs) and **About** screen monochrome logo.
+5. Desktop tabbed **Settings** workstation (Basic & Routing tabs) and **About** screen green logo.
 6. Android Keystore AES-256-GCM OTP persistence (`renown_otp.enc` verified non-plaintext on disk).
-7. Official monochrome launcher icon in the Android App Drawer.
+7. Official green launcher icon in the Android App Drawer.
 
 ---
+
+The emulator also runs `VpnConsentTest` on an installation with no VPN consent. It imports a profile and fetches a loopback subscription, dismisses and reopens Android’s consent dialog, then accepts and checks for an active VPN network. It stops and reconnects without a second prompt, then imports another profile. `CoreServiceAndConnectivityTest` covers cold core binding, real HTTP CONNECT proxy traffic, and live traffic samples.
 
 ## Physical Hardware Verification (Manual Checklist)
 

@@ -4,7 +4,8 @@ set -euo pipefail
 APP_APK=$(ls dist-apks/*-x86_64-debug.apk | head -n 1)
 TEST_APK=$(ls dist-androidtest/*.apk | head -n 1)
 echo "Installing $APP_APK and $TEST_APK"
-adb install -r -g "$APP_APK"
+adb shell wm dismiss-keyguard
+adb install -g "$APP_APK"
 adb install -r "$TEST_APK"
 
 mkdir -p emulator-screenshots
@@ -13,7 +14,7 @@ FAILED=0
 echo "=== Package & Service Registration Check ==="
 adb shell dumpsys package com.lvlahti.renown.debug | grep -A 6 -E "CoreService|VpnService|ProxyService" || true
 
-echo "=== 1/3 Running CoreServiceAndConnectivityTest ==="
+echo "=== 1/4 Running CoreServiceAndConnectivityTest ==="
 adb logcat -c
 adb shell am instrument -w -e class io.nekohasekai.sagernet.CoreServiceAndConnectivityTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > core_test.log 2>&1 || true
@@ -25,7 +26,18 @@ if ! grep -q "OK (" core_test.log; then
   FAILED=1
 fi
 
-echo "=== 2/3 Running ServerTableLayoutTest (12-profile vertical row regression test) ==="
+echo "=== 2/4 Running VpnConsentTest ==="
+adb logcat -c
+adb shell am instrument -w -e class io.nekohasekai.sagernet.VpnConsentTest \
+  com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > emulator-screenshots/vpn_test.log 2>&1 || true
+cat emulator-screenshots/vpn_test.log
+adb logcat -d -v time > emulator-screenshots/logcat_vpn.txt || true
+if ! grep -q "OK (" emulator-screenshots/vpn_test.log; then
+  echo "ERROR: VpnConsentTest FAILED!"
+  FAILED=1
+fi
+
+echo "=== 3/4 Running ServerTableLayoutTest (12-profile vertical row regression test) ==="
 adb logcat -c
 adb shell am instrument -w -e class io.nekohasekai.sagernet.ServerTableLayoutTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > table_test.log 2>&1 || true
@@ -37,7 +49,7 @@ if ! grep -q "OK (" table_test.log; then
   FAILED=1
 fi
 
-echo "=== 3/3 Running RenownScreenshotTest ==="
+echo "=== 4/4 Running RenownScreenshotTest ==="
 adb logcat -c
 adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > ui_test.log 2>&1 || true
