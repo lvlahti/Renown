@@ -224,13 +224,25 @@ jobs:
             echo "Installing $APP_APK and $TEST_APK"
             adb install -r -g "$APP_APK"
             adb install -r "$TEST_APK"
-            adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
-              com.lvlahti.renowndebug.test/androidx.test.runner.AndroidJUnitRunner > instrument.log 2>&1 || true
-            cat instrument.log
+            adb logcat -c
+            echo "=== Running CoreServiceAndConnectivityTest ==="
+            adb shell am instrument -w -e class io.nekohasekai.sagernet.CoreServiceAndConnectivityTest \
+              com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > core_test.log 2>&1 || true
+            cat core_test.log
+            echo "=== Dumping relevant logcat ==="
+            adb logcat -d -v time | grep -E "CoreService|SagerNet|ActivityManager|AndroidRuntime|FATAL|CoreRuntime|SagerDatabase|CoreServiceConnectivityTest|Throne|sing-box" | tail -n 150 || true
             mkdir -p emulator-screenshots
-            adb pull /sdcard/Android/data/com.lvlahti.renowndebug/files/screenshots/. emulator-screenshots/ || true
+            cp core_test.log emulator-screenshots/ || true
+            adb logcat -d -v time > emulator-screenshots/logcat.txt || true
+            grep -q "OK (" core_test.log
+            echo "=== Running RenownScreenshotTest ==="
+            adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
+              com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > ui_test.log 2>&1 || true
+            cat ui_test.log
+            cp ui_test.log emulator-screenshots/ || true
+            adb pull /sdcard/Android/data/com.lvlahti.renown.debug/files/screenshots/. emulator-screenshots/ || true
             ls -la emulator-screenshots/
-            grep -q "OK (" instrument.log
+            grep -q "OK (" ui_test.log
             test "$(ls -1 emulator-screenshots/*.png | wc -l)" -ge 8
 
       - name: Upload Emulator Screenshots
