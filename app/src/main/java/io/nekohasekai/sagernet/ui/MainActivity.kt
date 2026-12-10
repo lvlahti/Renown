@@ -763,17 +763,14 @@ class MainActivity : ThemedActivity(),
         connection.updateConnectionId(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND)
         super.onStart()
         promptVpnSignIn()
-        monitoringPanel.startPolling()
     }
 
     override fun onStop() {
         connection.updateConnectionId(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_BACKGROUND)
-        monitoringPanel.stopPolling()
         super.onStop()
     }
 
     override fun onDestroy() {
-        monitoringPanel.stopPolling()
         super.onDestroy()
         DataStore.configurationStore.unregisterChangeListener(this)
         connection.disconnect(this)

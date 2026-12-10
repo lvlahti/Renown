@@ -30,7 +30,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -124,7 +123,6 @@ class DesktopMonitoringPanel(
     private var historyRange = TrafficTimeSeries.Range.HOURS_24
     private var lastPingLabel = "—"
     private val liveSpeedPoints = ArrayDeque<LiveSpeedChartView.Point>()
-    private var pollJob: Job? = null
     private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private var lastSplitterTapMs = 0L
 
@@ -138,6 +136,7 @@ class DesktopMonitoringPanel(
         setupHistoryControls()
         applyExpandedState()
         selectTab(activeTab, persist = false)
+        observeRefreshRequests()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -311,7 +310,7 @@ class DesktopMonitoringPanel(
 
     fun setVisible(visible: Boolean) {
         root.isVisible = visible
-        if (visible && expanded) startPolling() else stopPolling()
+        if (visible && expanded) refreshNow()
     }
 
     fun selectTab(index: Int, persist: Boolean = true) {
@@ -342,17 +341,13 @@ class DesktopMonitoringPanel(
     private fun applyExpandedState() {
         body.isVisible = expanded
         toggleBtn.text = if (expanded) "▼" else "▲"
-        if (expanded && root.isVisible) {
-            startPolling()
-            refreshNow()
-        } else {
-            stopPolling()
-        }
+        if (expanded && root.isVisible) refreshNow()
     }
 
-    fun startPolling() {
-        if (pollJob?.isActive == true) return
-        pollJob = scope.launch {
+    // Register once when the controller is constructed in Activity.onCreate. The lifecycle
+    // owns cancellation/restart; view callbacks only request another refresh.
+    private fun observeRefreshRequests() {
+        scope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
                     if (root.isVisible && expanded) {
@@ -378,16 +373,10 @@ class DesktopMonitoringPanel(
         }
     }
 
-    fun stopPolling() {
-        pollJob?.cancel()
-        pollJob = null
-    }
-
     fun refreshNow() {
         if (!root.isVisible || !expanded) return
         // Coalesce rapid taps, service callbacks and typing into one serial refresh loop.
         refreshRequests.trySend(Unit)
-        startPolling()
     }
 
     private suspend fun refreshActiveTab() {
