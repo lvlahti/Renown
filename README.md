@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/renown-logo.png" alt="Throid Logo" width="128" height="128" />
+  <img src="docs/assets/throid-logo.png" alt="Throid Logo" width="128" height="128" />
 </p>
 
 <h1 align="center">Throid</h1>
@@ -10,11 +10,17 @@
 
 **Throid** is a full-featured, open-source, native Android VPN and proxy client that recreates the recognizable structure, menus, server table, routing presets, settings hierarchy, and integrated monitoring workstation of **Throne Desktop** (`throneproj/Throne`) on the native Android & `ThroneCore` foundation of **Throne for Android** (`throneproj/ThroneForAndroid`).
 
-> **Independent Derivative Notice:** Throid (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Renown](https://github.com/lvlahti/Renown). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
+> **Independent Derivative Notice:** Throid is an independent GPL-3.0 derivative project maintained at [lvlahti/Throid](https://github.com/lvlahti/Throid). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
 
 ---
 
-## Highlights (v1.1.0)
+## Download
+
+**[Download Throid from GitHub Releases](https://github.com/lvlahti/Throid/releases/latest)** · [Build status and test artifacts](https://github.com/lvlahti/Throid/actions) · [Changelog](CHANGELOG.md)
+
+Choose the APK for your device architecture (arm64-v8a for most modern phones, or universal). Current published APKs are debug builds; an update over an existing installation requires the same signing certificate. Back up your profiles before replacing an incompatible installation.
+
+## Highlights
 
 - **True Throne Desktop UI Overhaul (Portrait, Landscape, Tablet & Persian RTL)**
   - **5-Menu Desktop Top Bar**: Direct touch-friendly dropdown menus for **Program**, **Settings**, **Groups**, **Routing**, and **Tools** alongside a compact square mode-ring **Start/Stop** button — no oversized Material FAB or hidden drawer navigation.
@@ -29,7 +35,7 @@
 - **Complete Protocol & Core Support (`ThroneCore` — `sing-box` + `Xray-core`)**
   - 26 protocol & outbound types: VLESS (sing-box & Xray XHTTP/XDRIVE/mKCP/REALITY/FinalMask), VMess, Trojan, Shadowsocks, Hysteria 1/2, TUIC, AnyTLS, Mieru, Snell, NaïveProxy (Cronet), TrustTunnel, ShadowTLS, WireGuard / AmneziaWG (with QUIC signature generator), Cloudflare WARP MASQUE, OpenVPN, OpenConnect (with interactive MFA), SSH, SOCKS4/4a/5, HTTP/HTTPS, DNSTT/VayDNS/Slipnet, MasterDNS/StormDNS, Direct, Chain, Auto-Selector, and schema-validated Custom sing-box / Xray JSON configs.
 - **Security, Privacy & Reliability**
-  - **Android Keystore AES-256-GCM** encrypted OTP storage (`renown_otp.enc`) with automatic migration & zero-wipe of legacy plaintext files.
+  - **Android Keystore AES-256-GCM** encrypted OTP storage with automatic migration & zero-wipe of legacy plaintext files.
   - **Power-Aware Background Tunnel Health Monitor**: Adaptive screen-off cadence (180s–300s), escalating soft→full recovery with circuit breaker, and Doze-wake probing.
   - Zero ads, zero analytics, zero telemetry; `allowBackup="false"`; automatic debug config redaction; cleartext restriction; YAML nesting DoS protection.
 
@@ -47,19 +53,9 @@ Android shows its VPN permission dialog the first time you choose **Connect** in
 
 ---
 
-## Screenshots (Captured on Android 14 Emulator)
+## Screenshots
 
-| Portrait Main | Bypass Iran Active | Desktop Routing Menu |
-| :---: | :---: | :---: |
-| ![Portrait Main](docs/screenshots/01_main_portrait.png) | ![Bypass Iran Active](docs/screenshots/02_bypass_iran_active_portrait.png) | ![Routing Menu](docs/screenshots/03_desktop_routing_menu_portrait.png) |
-
-| Traffic History Panel | Desktop Settings | About & Green Logo |
-| :---: | :---: | :---: |
-| ![Traffic History](docs/screenshots/04_monitoring_traffic_history_portrait.png) | ![Desktop Settings](docs/screenshots/06_settings_desktop_portrait.png) | ![About](docs/screenshots/08_about_page_portrait.png) |
-
-**Landscape Mode (Windows Throne Desktop Ribbon + Server Table + Monitoring Panel):**
-
-![Landscape Main](docs/screenshots/05_main_landscape.png)
+Authentic Android 14 emulator captures are generated with each successful CI run, including the main screen, Bypass Iran, routing, traffic history, landscape, settings, About and launcher. Open the [latest successful Throid workflow run](https://github.com/lvlahti/Throid/actions/workflows/ci.yml) and download its `throid-screenshots` artifact. Earlier captures are retained in Git history rather than displayed as the current branding.
 
 ---
 
