@@ -1,6 +1,6 @@
 # Throid logo and branding
 
-The project owner supplied the green Android crown artwork used as Throid’s official logo. The original 1254 × 1254 PNG is stored at `branding/renown_logo_master.png`. Its SHA-256 is `065156236bf2efc34181994d60bb59038b65945f099de28d0776e957d5128ef4`.
+The project owner supplied the green Android crown artwork used as Throid’s official logo. The original 1254 × 1254 PNG is stored at `branding/throid_logo_master.png`. Its SHA-256 is `065156236bf2efc34181994d60bb59038b65945f099de28d0776e957d5128ef4`.
 
 Run `python tools/generate_branding_assets.py` with Pillow 10.1 or later to regenerate the PNG assets. The generator preserves the green artwork for the launcher, splash, About screen, TV banner, and README. It derives an alpha mask for the Android 13 themed icon. Throid uses a simplified white crown silhouette in notification and Quick Settings surfaces where Android supplies the tint.
 

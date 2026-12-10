@@ -43,7 +43,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * End-to-end Android instrumentation test suite for Renown v1.1.0.
+ * End-to-end Android instrumentation test suite for Throid.
  *
  * Verifies:
  * 1. Real desktop-inspired UI shell, 5-menu bar, server table, and collapsible monitoring panel.
@@ -52,13 +52,13 @@ import java.io.File
  * 4. Real persistent Room v24 `traffic_samples` time-series chart rendering in Monitoring Panel.
  * 5. Portrait and Landscape responsive layouts.
  * 6. Desktop-reorganized Settings workstation (Basic / Routing / Tun / Presets / Integration).
- * 7. About screen & official green Renown launcher icon.
+ * 7. About screen & official green Throid launcher icon.
  * 8. Android Keystore AES-256-GCM encrypted OTP persistence on real Android Keystore.
  *
  * Captures authentic device/emulator screenshots into `externalFilesDir/screenshots/`.
  */
 @RunWith(AndroidJUnit4::class)
-class RenownScreenshotTest {
+class ThroidScreenshotTest {
 
     private lateinit var device: UiDevice
     private lateinit var screenshotDir: File
@@ -180,7 +180,7 @@ class RenownScreenshotTest {
             waitUi(900)
             capture("07_settings_routing_portrait.png")
 
-            // 7. About Page showing new official green Renown logo & version
+            // 7. About Page showing new official green Throid logo & version
             scenario.onActivity {
                 it.displayFragmentWithId(R.id.nav_about)
             }
@@ -188,10 +188,10 @@ class RenownScreenshotTest {
             capture("08_about_page_portrait.png")
         }
 
-        // 8. Capture Launcher / App Drawer showing Renown icon
+        // 8. Capture Launcher / App Drawer showing Throid icon
         device.pressHome()
         waitUi(1000)
-        // Open Pixel/AOSP app drawer with a swipe up so the Renown icon is visible
+        // Open Pixel/AOSP app drawer with a swipe up so the Throid icon is visible
         val w = device.displayWidth
         val h = device.displayHeight
         device.swipe(w / 2, (h * 0.85).toInt(), w / 2, (h * 0.25).toInt(), 20)
@@ -204,7 +204,7 @@ class RenownScreenshotTest {
         val testEntry = TotpGenerator.OtpAccount(
             id = "ci-test-otp",
             name = "VPN-MFA",
-            issuer = "Renown",
+            issuer = "Throid",
             secret = "JBSWY3DPEHPK3PXP",
         )
         OtpStore.save(context, listOf(testEntry))
@@ -301,7 +301,7 @@ class RenownScreenshotTest {
         // Seed realistic diagnostic core log lines for the integrated Logs panel
         CoreLog.file.writeText(
             """
-            2026/12/09 12:00:01 [INFO] renown-core: sing-box + Xray-core bridge initialized (ThroneCore)
+            2026/12/09 12:00:01 [INFO] throid-core: sing-box + Xray-core bridge initialized (ThroneCore)
             2026/12/09 12:00:02 [INFO] router: loaded official routing preset "Bypass Iran" (geoip-ir, geosite-ir -> direct)
             2026/12/09 12:00:03 [INFO] inbound/mixed: listening on 127.0.0.1:2080
             2026/12/09 12:00:04 [INFO] health: tunnel health monitor armed (power-aware background cadence)
@@ -332,6 +332,6 @@ class RenownScreenshotTest {
     )
 
     companion object {
-        private const val TAG = "RenownScreenshotTest"
+        private const val TAG = "ThroidScreenshotTest"
     }
 }

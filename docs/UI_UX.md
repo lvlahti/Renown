@@ -21,7 +21,7 @@ Android 12+ **Monet Dynamic Color**, **AMOLED Pure Black overlay**, **Light/Dark
 ### 2. Official Green Throid Branding
 
 - **Master artwork** uses the supplied green Android crown. The original PNG and its checksum are documented in [Branding and licensing](BRANDING_AND_LICENSING.md).
-- **Generated Assets** (`tools/generate_branding_assets.py`): Adaptive launcher foreground (`ic_renown_logo_foreground.png` sized inside the Android adaptive safe zone), pure white adaptive background (`ic_renown_background.xml`), Android 13+ Material You monochrome icon (`ic_renown_logo_monochrome.png`), round & legacy launcher icons (`mdpi`–`xxxhdpi`), monochrome notification & Quick Settings silhouette (`ic_renown_tile.xml`), light/dark splash screens (`launch_screen_renown.xml`), About page logo (`ic_renown_logo_about.png`), TV banner (`tv_banner.png`), and GitHub README artwork (`docs/assets/renown-logo.png`).
+- **Generated Assets** (`tools/generate_branding_assets.py`): Adaptive launcher foreground (`ic_renown_logo_foreground.png` sized inside the Android adaptive safe zone), pure white adaptive background (`ic_renown_background.xml`), Android 13+ Material You monochrome icon (`ic_renown_logo_monochrome.png`), round & legacy launcher icons (`mdpi`–`xxxhdpi`), monochrome notification & Quick Settings silhouette (`ic_renown_tile.xml`), light/dark splash screens (`launch_screen_renown.xml`), About page logo (`ic_renown_logo_about.png`), TV banner (`tv_banner.png`), and GitHub README artwork (`docs/assets/throid-logo.png`).
 
 ### 3. Throne Desktop Structural Recreation on Android
 

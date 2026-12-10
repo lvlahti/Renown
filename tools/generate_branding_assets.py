@@ -7,7 +7,7 @@ import argparse
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-MASTER = Path("branding/renown_logo_master.png")
+MASTER = Path("branding/throid_logo_master.png")
 RES = Path("app/src/main/res")
 
 
@@ -45,6 +45,13 @@ def save(image, output, path):
     image.save(dest, optimize=True)
 
 
+def generate_banner(color, output):
+    banner = Image.new("RGBA", (320, 180), "#19232D")
+    banner.alpha_composite(centered(color, (120, 120), 110), (21, 30))
+    ImageDraw.Draw(banner).text((155, 90), "Throid", fill="white", font=ImageFont.load_default(size=32), anchor="lm")
+    save(banner.convert("RGB"), output, RES / "drawable-xhdpi/tv_banner.png")
+
+
 def generate(source, output):
     color, mono = artwork(source)
     nodpi = RES / "drawable-nodpi"
@@ -52,7 +59,7 @@ def generate(source, output):
     save(centered(mono, (432, 432), 246), output, nodpi / "ic_renown_logo_monochrome.png")
     save(centered(color, (384, 384), 246), output, nodpi / "ic_renown_logo_splash.png")
     save(centered(color, (256, 256), 224), output, nodpi / "ic_renown_logo_about.png")
-    save(centered(color, (256, 256), 224, "white"), output, Path("docs/assets/renown-logo.png"))
+    save(centered(color, (256, 256), 224, "white"), output, Path("docs/assets/throid-logo.png"))
 
     for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
         for round_icon in (False, True):
@@ -66,15 +73,17 @@ def generate(source, output):
             suffix = "_round" if round_icon else ""
             save(icon, output, RES / f"mipmap-{density}" / f"ic_launcher{suffix}.png")
 
-    banner = Image.new("RGBA", (320, 180), "#19232D")
-    banner.alpha_composite(centered(color, (120, 120), 110), (21, 30))
-    ImageDraw.Draw(banner).text((155, 90), "Throid", fill="white", font=ImageFont.load_default(size=32), anchor="lm")
-    save(banner.convert("RGB"), output, RES / "drawable-xhdpi/tv_banner.png")
+    generate_banner(color, output)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=ROOT / MASTER)
     parser.add_argument("--output", type=Path, default=ROOT)
+    parser.add_argument("--banner-only", action="store_true")
     args = parser.parse_args()
-    generate(args.source, args.output)
+    if args.banner_only:
+        color, _ = artwork(args.source)
+        generate_banner(color, args.output)
+    else:
+        generate(args.source, args.output)
