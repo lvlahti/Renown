@@ -1,0 +1,84 @@
+name: Publish verified Throid 1.1.2
+
+on:
+  push:
+    branches: [release/throid-v1.1.2]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: throid-v1.1.2-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_COMMIT: "eab9f6a6dca678de1f2a4742da5564947540b325"
+      TESTED_TREE: "612104d20f181035a36e996a215f6fd2fffe358b"
+      TESTED_HEAD: "f67a2d64b4499a5cef9979c4789bc1fc2c1413f5"
+      TESTED_RUN: "48637738346"
+      APK_ARTIFACT: "throid-apks-43cc088034e22fe37b8e4bfc09a1d0d12712e40d"
+    steps:
+      - name: Verify tested source and successful CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/$TESTED_RUN" --jq .conclusion)" = success
+          test "$(gh api "repos/$GH_REPO/actions/runs/$TESTED_RUN" --jq .head_sha)" = "$TESTED_HEAD"
+          test "$(gh api "repos/$GH_REPO/commits/$RELEASE_COMMIT" --jq .commit.tree.sha)" = "$TESTED_TREE"
+          test "$(gh api "repos/$GH_REPO/commits/$TESTED_HEAD" --jq .commit.tree.sha)" = "$TESTED_TREE"
+          if gh release view v1.1.2 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v1.1.2" --jq '.[] | select(.ref == "refs/tags/v1.1.2") | .object.sha')
+          if [[ -n "$existing" && "$existing" != "$RELEASE_COMMIT" ]]; then
+            echo "Existing tag points to different source; refusing to publish."
+            exit 1
+          fi
+
+      - name: Download verified APKs and validate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$TESTED_RUN" --name "$APK_ARTIFACT" --dir dist-release
+          cd dist-release
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            test -s "Throid-1.1.2-$abi-debug.apk"
+          done
+          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 4
+          sha256sum --check SHA256SUMS
+          grep -Fx 'e91165357a498f0efce35a63f2b3b46c3b26aaf9d8d9da3ba71e2cfbf225458b  Throid-1.1.2-arm64-v8a-debug.apk' SHA256SUMS
+
+      - name: Publish GitHub release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'NOTES'
+          # Throid 1.1.2
+
+          Repository migration and branding cleanup.
+
+          - Update the updater API, release notes, About, Help, and security reporting links to lvlahti/Throid.
+          - Refresh the README, documentation, artwork paths, and Android TV banner.
+          - Verify the repository references, APK name, application label, and launcher label in CI.
+          - Retain the existing application ID, storage formats, updater manifest name, and configuration compatibility.
+
+          **Validation:** [CI run 48637738346](https://github.com/lvlahti/Throid/actions/runs/48637738346) passed unit tests, Android Lint, APK branding checks, and emulator instrumentation. Published APKs are the exact tested artifacts; SHA-256 checksums are included.
+
+          **Installation:** choose arm64-v8a for most modern phones, armeabi-v7a for 32-bit ARM, x86_64 for compatible devices, or universal. These are debug APKs, not production-signed builds. Updating an existing installation requires a matching signing certificate. Back up your configurations before replacing an incompatible installation.
+
+          Throid is an independent GPL-3.0 derivative of Throne for Android and Throne Desktop.
+          NOTES
+          gh release create v1.1.2 dist-release/*.apk dist-release/SHA256SUMS \
+            --target "$RELEASE_COMMIT" --title "Throid v1.1.2" \
+            --notes-file release-notes.md --draft
+          test "$(gh release view v1.1.2 --json assets --jq '.assets | length')" -eq 5
+          gh release edit v1.1.2 --draft=false --latest
+          gh release view v1.1.2 --json url,isDraft,tagName,assets
