@@ -553,7 +553,7 @@ class MainActivity : ThemedActivity(),
             R.id.nav_logcat -> displayFragment(LogcatFragment())
             R.id.nav_live_graphs -> displayFragment(LiveGraphsFragment())
             R.id.nav_faq -> {
-                launchCustomTab("https://github.com/lvlahti/Renown/tree/main/docs")
+                launchCustomTab("https://github.com/lvlahti/Throid/tree/main/docs")
                 return false
             }
             R.id.nav_about -> displayFragment(AboutFragment())

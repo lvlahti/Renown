@@ -10,7 +10,7 @@
 
 **Throid** is a full-featured, open-source, native Android VPN and proxy client that recreates the recognizable structure, menus, server table, routing presets, settings hierarchy, and integrated monitoring workstation of **Throne Desktop** (`throneproj/Throne`) on the native Android & `ThroneCore` foundation of **Throne for Android** (`throneproj/ThroneForAndroid`).
 
-> **Independent Derivative Notice:** Throid (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Renown](https://github.com/lvlahti/Renown). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
+> **Independent Derivative Notice:** Throid (`com.lvlahti.renown`) is an independent GPL-3.0 derivative project maintained at [lvlahti/Throid](https://github.com/lvlahti/Throid). It is **not** an official release of the Throne project. Full attribution and upstream commit references are preserved in [docs/UPSTREAM.md](docs/UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Logo provenance and third-party artwork/trademark notices are documented in [docs/BRANDING_AND_LICENSING.md](docs/BRANDING_AND_LICENSING.md).
 
 ---
 

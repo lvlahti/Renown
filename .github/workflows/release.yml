@@ -1,4 +1,4 @@
-name: Renown Release
+name: Throid Release
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       GOMOBILE_VERSION: "v0.1.13"
 
     steps:
-      - name: Checkout Renown
+      - name: Checkout Throid
         uses: actions/checkout@v4
         with:
           fetch-depth: 0

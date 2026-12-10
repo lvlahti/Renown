@@ -66,4 +66,4 @@ Renown is an independent derivative project based on **Throne** and **Throne for
 
 ## Corresponding Source Offer (GPL-3.0 Section 6)
 
-Full corresponding source code, build scripts, and pinned upstream commit references (`nb4a.properties`) for every distributed Renown APK binary are publicly available at `https://github.com/lvlahti/Renown`.
+Full corresponding source code, build scripts, and pinned upstream commit references (`nb4a.properties`) for every distributed Throid APK binary are publicly available at `https://github.com/lvlahti/Throid`.

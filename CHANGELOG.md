@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes to **Renown** are documented in this file.
+All notable changes to **Throid** are documented in this file.
+
+## [1.1.2] - 2026-12-10
+
+- Use the renamed GitHub repository `lvlahti/Throid` for update checks, release notes, About and Help links, and source attribution.
+- Preserve the existing application ID, signing compatibility requirements, updater manifest filename, and stored configuration.
+- Check that tracked source and documentation do not refer to the obsolete repository slug in CI.
+
+## [1.1.1] - 2026-12-10
+
+- Rebrand the application and APKs to Throid; verify packaged and installed launcher labels.
+- Fix the Connections API crash and crash-report restart loop; harden monitoring, reconnection, traffic history and OTP handling.
+- Pass unit tests, Android Lint, APK checks and emulator instrumentation.
 
 ## [1.1.0] - 2026-12-09
 

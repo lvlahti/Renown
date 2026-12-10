@@ -27,6 +27,19 @@ jobs:
       - name: Checkout Throid
         uses: actions/checkout@v4
 
+      - name: Check renamed repository references
+        shell: bash
+        run: |
+          set -euo pipefail
+          legacy_slug='lvlahti/'"Renown"
+          if git grep -inIF "$legacy_slug" -- app docs buildScript tools .github '*.md'; then
+            echo "Obsolete repository reference detected."
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 1
+          fi
+
       - name: Resolve pinned ThroneCore ref
         id: core
         run: |
