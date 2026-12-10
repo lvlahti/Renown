@@ -1,11 +1,11 @@
-# Contributing to Renown
+# Contributing to Throid
 
-Thank you for your interest in contributing to **Renown**!
+Thank you for your interest in contributing to **Throid**!
 
 ## Development Principles
 
 1. **Desktop Parity First**: Consult `throneproj/Throne` (Throne Desktop) as the primary UX and feature reference, adapting desktop patterns thoughtfully for touch, portrait/landscape, and tablets.
-2. **Maintain Upstream Cleanliness**: Place Renown-specific features in `io.nekohasekai.sagernet.renown.*` whenever possible so future upstream fixes from `ThroneForAndroid` and `Throne` can be integrated cleanly.
+2. **Maintain Upstream Cleanliness**: Place Throid-specific features in `io.nekohasekai.sagernet.renown.*` whenever possible so future upstream fixes from `ThroneForAndroid` and `Throne` can be integrated cleanly.
 3. **No Placeholders or Fake Data**: Every feature, metric, button, and diagnostic must reflect genuine networking and system state.
 4. **Security & Privacy**: Never add telemetry, analytics, tracking, hardcoded credentials, or insecure defaults.
 5. **GPL-3.0 Compliance**: Preserve all existing copyright headers and upstream attributions. All contributions are licensed under GPL-3.0.

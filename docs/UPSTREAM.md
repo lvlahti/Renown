@@ -1,6 +1,6 @@
 # Upstream References & Sync Strategy
 
-Renown is an independent GPL-3.0 derivative project built with transparent tracking of upstream commits so bug fixes and core improvements can be integrated cleanly.
+Throid is an independent GPL-3.0 derivative project built with transparent tracking of upstream commits so bug fixes and core improvements can be integrated cleanly.
 
 ## Pinned Upstream Revisions
 
@@ -16,5 +16,5 @@ The pinned `ThroneCore` commit hash is recorded in `nb4a.properties` (`THRONE_CO
 ## Syncing Future Upstream Improvements
 
 1. **Core Updates (`ThroneCore.aar`)**: Update `THRONE_CORE_REF` in `nb4a.properties`, verify `core/mobile` API compatibility, rebuild `ThroneCore.aar` and `sing-box.json`, and run unit + integration checks.
-2. **Android Fixes (`ThroneForAndroid`)**: Because Renown's independent features live under `io.nekohasekai.sagernet.renown.*`, upstream protocol editors, `ConfigGenerator`, and `VpnService` fixes can be cherry-picked cleanly with minimal merge conflicts.
+2. **Android Fixes (`ThroneForAndroid`)**: Because Throid's independent features live under `io.nekohasekai.sagernet.renown.*`, upstream protocol editors, `ConfigGenerator`, and `VpnService` fixes can be cherry-picked cleanly with minimal merge conflicts.
 3. **License & Attribution Hygiene**: Never strip upstream copyright headers or `AUTHORS` entries when syncing or refactoring files.

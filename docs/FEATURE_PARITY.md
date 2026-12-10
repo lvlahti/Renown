@@ -1,4 +1,4 @@
-# Throne Desktop vs. Renown Feature-Parity Matrix
+# Throne Desktop vs. Throid Feature-Parity Matrix
 
 **Primary Reference:** `throneproj/Throne` @ `44e16c06269013bc780b902979735795cd0ad812`  
 **Secondary Reference:** `throneproj/ThroneForAndroid` @ `031a0ab7e834eb7388cf741d4f8779ca9c5b556c`
@@ -13,7 +13,7 @@ Status legend:
 
 ## 1. Proxy Protocols & Core Capabilities
 
-| Feature | Throne Desktop | ThroneForAndroid | Renown Adaptation | Status | Testing | Limitations |
+| Feature | Throne Desktop | ThroneForAndroid | Throid Adaptation | Status | Testing | Limitations |
 | --- | --- | --- | --- | --- | --- | --- |
 | SOCKS4/4a/5 & HTTP/HTTPS | Qt editors + sing-box | `SocksSettingsActivity`, `HttpSettingsActivity` | Preserved + verified | Implemented | Unit/Compile | None |
 | Shadowsocks (SIP003, UoT) | `edit_shadowsocks.ui` | `ShadowsocksSettingsActivity` | Preserved | Implemented | Unit/Compile | External SIP003 binaries not bundled |
@@ -38,7 +38,7 @@ Status legend:
 
 ## 2. Profile, Group & Subscription Management
 
-| Feature | Throne Desktop | ThroneForAndroid | Renown Adaptation | Status | Testing | Limitations |
+| Feature | Throne Desktop | ThroneForAndroid | Throid Adaptation | Status | Testing | Limitations |
 | --- | --- | --- | --- | --- | --- | --- |
 | CRUD, Clone, Pin, Move, Reorder, Multi-select | `ProfilesTableView` + context menu | `ConfigurationFragment` + long-press/selection | Preserved + Command Palette | Implemented | Compile | None |
 | Group Tabs & Management | Movable `QTabWidget` | `ViewPager2` + `TabLayout` | Added searchable **Quick Group Switcher** (#191) | Implemented | Compile | None |
@@ -52,7 +52,7 @@ Status legend:
 
 ## 3. Testing, Diagnostics & Scanners
 
-| Feature | Throne Desktop | ThroneForAndroid | Renown Adaptation | Status | Testing | Limitations |
+| Feature | Throne Desktop | ThroneForAndroid | Throid Adaptation | Status | Testing | Limitations |
 | --- | --- | --- | --- | --- | --- | --- |
 | URL Latency Test (single / group / active) | `TestRunner` | `UrlTestRunner`, `TestPanelController` | Preserved + Runtime Stats test button | Implemented | Unit/Compile | None |
 | Speed Test (DL+UL, DL, UL, Simple URL) | `speedtest-go` | `SpeedTestRunner` | Preserved | Implemented | Compile | None |
@@ -66,7 +66,7 @@ Status legend:
 
 ## 4. Networking, Routing, DNS & VPN
 
-| Feature | Throne Desktop | ThroneForAndroid | Renown Adaptation | Status | Testing | Limitations |
+| Feature | Throne Desktop | ThroneForAndroid | Throid Adaptation | Status | Testing | Limitations |
 | --- | --- | --- | --- | --- | --- | --- |
 | System VPN / TUN Mode | Wintun / sing-tun (`dialog_vpn_settings.ui`) | `VpnService` (`TunOptions`) | Preserved + Home Mode chip + Lockdown indicator | Implemented | Compile / Device unverified | See `docs/TESTING.md` |
 | Local Proxy Mode (Mixed SOCKS/HTTP, Auth, LAN) | System Proxy + Mixed inbound | `ProxyService` + Inbound settings | Preserved + Home Mode chip | Implemented | Compile | Android lacks global system-proxy API; per-app/Wi-Fi proxy used |
@@ -82,7 +82,7 @@ Status legend:
 
 ## 5. Monitoring, Tools & UI/UX
 
-| Feature | Throne Desktop | ThroneForAndroid | Renown v1.1.0 Adaptation | Status | Testing | Limitations |
+| Feature | Throne Desktop | ThroneForAndroid | Throid v1.1.0 Adaptation | Status | Testing | Limitations |
 | --- | --- | --- | --- | --- | --- | --- |
 | 5-Menu Top Bar (`Program`, `Settings`, `Groups`, `Routing`, `Tools`) | `mainwindow_menus.cpp` | Navigation drawer only | Native compact 5-menu bar (`DesktopMenuController`) in portrait, landscape, and tablet layouts | Implemented | Emulator UI | None |
 | Server Table (`ProfilesTableView`) | Multi-column sortable table | Material card list | Synchronized horizontal-scrolling multi-column server table (`Type`, `Name`, `Address`, `Port`, `Latency`, `Exit IP`, `Speed`, `Traffic`, `Status`), sortable headers, column configurator, compact mode, Funnel filter, expandable rows | Implemented | Unit + Emulator UI | None |

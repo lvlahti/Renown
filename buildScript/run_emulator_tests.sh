@@ -49,9 +49,9 @@ if ! grep -q "OK (" table_test.log; then
   FAILED=1
 fi
 
-echo "=== 4/4 Running RenownScreenshotTest ==="
+echo "=== 4/4 Running ThroidScreenshotTest ==="
 adb logcat -c
-adb shell am instrument -w -e class io.nekohasekai.sagernet.RenownScreenshotTest \
+adb shell am instrument -w -e class io.nekohasekai.sagernet.ThroidScreenshotTest \
   com.lvlahti.renown.debug.test/androidx.test.runner.AndroidJUnitRunner > ui_test.log 2>&1 || true
 cat ui_test.log
 cp ui_test.log emulator-screenshots/ || true
@@ -59,7 +59,7 @@ adb logcat -d -v time > emulator-screenshots/logcat_ui.txt || true
 adb pull /sdcard/Android/data/com.lvlahti.renown.debug/files/screenshots/. emulator-screenshots/ || true
 ls -la emulator-screenshots/
 if ! grep -q "OK (" ui_test.log; then
-  echo "ERROR: RenownScreenshotTest FAILED!"
+  echo "ERROR: ThroidScreenshotTest FAILED!"
   FAILED=1
 fi
 

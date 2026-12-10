@@ -1,15 +1,15 @@
-# Renown Software Architecture
+# Throid Software Architecture
 
 ## 1. Architectural Strategy
 
-Renown preserves the battle-tested two-process native Android + Go core architecture established by **Throne for Android** and **Throne Desktop**, while introducing a dedicated `io.nekohasekai.sagernet.renown.*` feature namespace for Renown's Desktop-parity screens, services, and UI adaptations. This keeps networking strictly separated from presentation and ensures future upstream fixes from `throneproj/Throne` and `throneproj/ThroneForAndroid` can be integrated cleanly without a rewrite.
+Throid preserves the battle-tested two-process native Android + Go core architecture established by **Throne for Android** and **Throne Desktop**, while introducing a dedicated `io.nekohasekai.sagernet.renown.*` feature namespace for Throid's Desktop-parity screens, services, and UI adaptations. This keeps networking strictly separated from presentation and ensures future upstream fixes from `throneproj/Throne` and `throneproj/ThroneForAndroid` can be integrated cleanly without a rewrite.
 
 ```mermaid
 flowchart TB
     subgraph UI["Main Process (com.lvlahti.renown)"]
         MA[MainActivity & Navigation Drawer]
         CF[ConfigurationFragment + Throne Quick Bar]
-        RP[Renown Parity Screens: Connections / Runtime Stats / Traffic History / OTP Manager / Command Palette]
+        RP[Throid Parity Screens: Connections / Runtime Stats / Traffic History / OTP Manager / Command Palette]
         DBUI[Room SQLite WAL Reader/Writer]
     end
 
@@ -75,4 +75,4 @@ flowchart TB
 
 ## 5. UI Framework Decision
 
-Renown retains **AndroidX XML Views + ViewBinding + Material Components**, matching `ThroneForAndroid`'s mature, low-overhead UI layer. Avoiding an unnecessary Jetpack Compose rewrite preserves compatibility across 30+ protocol editors, fast cold startup, lean APK size, and clean upstream mergeability while enabling custom canvas views (`ServiceButton` mode rings, `LiveChartView`) and Throne Desktop's 5 bundled theme palettes.
+Throid retains **AndroidX XML Views + ViewBinding + Material Components**, matching `ThroneForAndroid`'s mature, low-overhead UI layer. Avoiding an unnecessary Jetpack Compose rewrite preserves compatibility across 30+ protocol editors, fast cold startup, lean APK size, and clean upstream mergeability while enabling custom canvas views (`ServiceButton` mode rings, `LiveChartView`) and Throne Desktop's 5 bundled theme palettes.

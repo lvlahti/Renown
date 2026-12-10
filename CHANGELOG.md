@@ -1,10 +1,22 @@
 # Changelog
 
-All notable changes to **Renown** are documented in this file.
+All notable changes to **Throid** are documented in this file.
+
+## [1.1.2] - 2026-12-10
+
+- Use the renamed GitHub repository `lvlahti/Throid` for update checks, release notes, About and Help links, and source attribution.
+- Preserve the existing application ID, signing compatibility requirements, updater manifest filename, and stored configuration.
+- Check that tracked source and documentation do not refer to the obsolete repository slug in CI.
+
+## [1.1.1] - 2026-12-10
+
+- Rebrand the application and APKs to Throid; verify packaged and installed launcher labels.
+- Fix the Connections API crash and crash-report restart loop; harden monitoring, reconnection, traffic history and OTP handling.
+- Pass unit tests, Android Lint, APK checks and emulator instrumentation.
 
 ## [1.1.0] - 2026-12-09
 
-Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stability Update** (`VERSION_CODE=110`).
+Major **Throne Desktop UI Overhaul, Green Throid Branding, Bypass Iran & Stability Update** (`VERSION_CODE=110`).
 
 ### Added — Throne Desktop UI Overhaul (Portrait, Landscape, Tablet & Persian RTL)
 - **Desktop Top Bar & 5-Menu Hierarchy** (`DesktopMenuController`, `layout_main.xml`, `layout-land/layout_main.xml`, `layout-sw600dp/layout_main.xml`): Replaced the Material FAB + hidden-drawer primary navigation with Throne Desktop's recognizable **Program**, **Settings**, **Groups**, **Routing**, and **Tools** dropdown menus alongside a compact square mode-ring **Start/Stop** button (`DesktopStartStopButton`).
@@ -20,7 +32,7 @@ Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stabili
 - **Prominent 1-Tap Bypass Iran Control**: Directly on the main top bar and in the Routing menu with clear active visual state; activates immediately without manual download or setup.
 - **Raw Desktop Routing Validation & Zero Silent Fallback** (`RawRouteValidator`, `ConfigGenerator.buildRawRouteSection`, `RouteManager`): Compatible Throne Desktop raw JSON routing profiles now compile and execute directly on Android sing-box; profiles using desktop-only fields (`process_path`, `tls_spoof`, `preferred_by`, local rule-sets) fail explicitly with clear diagnostics and require explicit user confirmation before switching to Default.
 
-### Changed — Green Renown logo
+### Changed — Green Throid logo
 
 - Updated the launcher, adaptive, round, themed, splash, About, TV, notification, and Quick Settings artwork. The README uses the same green crown.
 
@@ -46,11 +58,11 @@ Major **Throne Desktop UI Overhaul, Green Renown Branding, Bypass Iran & Stabili
 
 ## [1.0.0] - 2026-12-09
 
-Initial production-ready release of **Renown**, an independent GPL-3.0 Android port of **Throne Desktop** built on the native Android & `ThroneCore` foundation of **Throne for Android** (`031a0ab7`) and **Throne Desktop** (`44e16c06`).
+Initial production-ready release of **Throid**, an independent GPL-3.0 Android port of **Throne Desktop** built on the native Android & `ThroneCore` foundation of **Throne for Android** (`031a0ab7`) and **Throne Desktop** (`44e16c06`).
 
 ### Added — Independent Identity & Throne Desktop UI/UX
-- Independent package identity `com.lvlahti.renown`, app name **Renown**, and dual deep-link support (`renown://` and `throne://`).
-- Original Renown royal crown-shield adaptive icon, monochrome themed icon, notification/Quick Settings tile icon, TV banner, and splash screen.
+- Independent package identity `com.lvlahti.renown`, original app branding, and dual deep-link support (`renown://` and `throne://`).
+- Original Throid royal crown-shield adaptive icon, monochrome themed icon, notification/Quick Settings tile icon, TV banner, and splash screen.
 - All 5 authentic Throne Desktop themes (**QDarkStyle Dark Slate** default, **BlackSoft**, **FlatGray**, **LightBlue**, **SoftPink**) alongside system Day/Night, AMOLED overlay, and Monet dynamic color.
 - Mode-colored status ring on `ServiceButton` matching Throne Desktop's `StartStopButton` (VPN Crimson, Proxy Blue, Connecting Amber, Idle Royal Gold).
 - Home screen Throne Desktop Quick-Control Strip: 1-tap VPN/Proxy mode toggle, Routing Profile switcher, Exit-Through (Direct/WARP) chip, AdBlock toggle, searchable Quick Group Switcher (solving upstream #191), and Command Palette trigger.
