@@ -21,6 +21,7 @@ import io.nekohasekai.sagernet.renown.health.TunnelHealthMonitor
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.ui.ToolbarFragment
 import io.nekohasekai.sagernet.widget.applyListInsets
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -74,7 +75,7 @@ class RuntimeStatsFragment : ToolbarFragment(R.layout.layout_runtime_stats) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
-                    refresh()
+                    refreshSafely()
                     delay(1000L)
                 }
             }
@@ -94,13 +95,23 @@ class RuntimeStatsFragment : ToolbarFragment(R.layout.layout_runtime_stats) {
             }
             testButton.isEnabled = true
             result.onSuccess { ms ->
-                lastLatencyText = "${ms} ms"
-                snackbar(getString(R.string.connection_test_available, ms)).show()
+                lastLatencyText = if (ms >= 0) "${ms} ms" else "Unavailable"
+                if (ms >= 0) snackbar(getString(R.string.connection_test_available, ms)).show()
             }.onFailure { err ->
                 lastLatencyText = "Error"
                 snackbar(err.message ?: "Test failed").show()
             }
+            refreshSafely()
+        }
+    }
+
+    private suspend fun refreshSafely() {
+        try {
             refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            processDetails.setText(R.string.monitor_stats_unavailable)
         }
     }
 
@@ -191,8 +202,8 @@ class RuntimeStatsFragment : ToolbarFragment(R.layout.layout_runtime_stats) {
     private fun extractLatestSample(batch: LiveStatsBatch?): FloatArray? {
         if (batch == null || batch.times.isEmpty()) return null
         val n = batch.times.size
+        if (n > batch.values.size / LiveStatsBatch.FIELDS) return null
         val start = (n - 1) * LiveStatsBatch.FIELDS
-        if (start + LiveStatsBatch.FIELDS > batch.values.size) return null
         return batch.values.copyOfRange(start, start + LiveStatsBatch.FIELDS)
     }
 

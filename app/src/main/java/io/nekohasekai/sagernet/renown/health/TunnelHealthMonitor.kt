@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.renown.health
 
+import android.os.SystemClock
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.bg.proto.exitsThroughVpn
@@ -12,7 +13,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -49,19 +49,33 @@ class TunnelHealthMonitor(
      * Pure deterministic state machine for adaptive cadence, escalating recovery,
      * and circuit-breaker backoff. Fully testable on JVM without Android framework mocks.
      */
+    class ReconnectBudget {
+        private val timestamps = ArrayDeque<Long>()
+
+        @Synchronized
+        fun tryAcquire(nowMs: Long, limit: Int, windowMs: Long): Boolean {
+            while (timestamps.isNotEmpty() && nowMs - timestamps.first() >= windowMs) {
+                timestamps.removeFirst()
+            }
+            if (timestamps.size >= limit) return false
+            timestamps.addLast(nowMs)
+            return true
+        }
+    }
+
     class BackoffPolicy(
         private val baseIntervalMs: Long = DEFAULT_INTERVAL_MS,
         private val maxIntervalMs: Long = MAX_INTERVAL_MS,
         private val failureThreshold: Int = FAILURE_THRESHOLD,
         private val maxFullReconnectsPerWindow: Int = MAX_FULL_RECONNECTS_PER_WINDOW,
         private val circuitWindowMs: Long = CIRCUIT_WINDOW_MS,
+        private val reconnectBudget: ReconnectBudget = ReconnectBudget(),
     ) {
         var consecutiveFailures: Int = 0
             private set
         var recoveryCount: Int = 0
             private set
         private var softResetAttemptedSinceLastSuccess: Boolean = false
-        private val fullReconnectTimestamps = ArrayDeque<Long>()
 
         /** Interval to wait before the next healthy probe, adapting to screen interactive state. */
         fun healthyIntervalMs(screenInteractive: Boolean): Long {
@@ -98,16 +112,10 @@ class TunnelHealthMonitor(
             val baseForMode = healthyIntervalMs(screenInteractive)
             val nextDelay = (baseForMode shl shift).coerceAtMost(maxIntervalMs)
 
-            // Prune circuit-breaker window
-            while (fullReconnectTimestamps.isNotEmpty() && nowMs - fullReconnectTimestamps.first() > circuitWindowMs) {
-                fullReconnectTimestamps.removeFirst()
-            }
-
             val action = if (!softResetAttemptedSinceLastSuccess) {
                 softResetAttemptedSinceLastSuccess = true
                 RecoveryAction.RESET_NETWORK
-            } else if (fullReconnectTimestamps.size < maxFullReconnectsPerWindow) {
-                fullReconnectTimestamps.addLast(nowMs)
+            } else if (reconnectBudget.tryAcquire(nowMs, maxFullReconnectsPerWindow, circuitWindowMs)) {
                 // Reset soft-reset flag so next cycle tries soft reset again before another full reconnect.
                 softResetAttemptedSinceLastSuccess = false
                 RecoveryAction.FULL_RECONNECT
@@ -135,6 +143,9 @@ class TunnelHealthMonitor(
         const val MAX_FULL_RECONNECTS_PER_WINDOW = 3
         const val CIRCUIT_WINDOW_MS = 15 * 60 * 1000L
 
+        // ProxyInstance is recreated by each reconnect, but this budget survives in the service process.
+        private val processReconnectBudget = ReconnectBudget()
+
         fun isEnabled(): Boolean = DataStore.configurationStore.getBoolean(KEY_ENABLED, false)
 
         fun intervalSeconds(): Int {
@@ -158,7 +169,7 @@ class TunnelHealthMonitor(
         job?.cancel()
         if (!isEnabled()) return
         val baseMs = intervalSeconds() * 1000L
-        val policy = BackoffPolicy(baseIntervalMs = baseMs)
+        val policy = BackoffPolicy(baseIntervalMs = baseMs, reconnectBudget = processReconnectBudget)
         job = scope.launch {
             var nextDelay = baseMs
             while (isActive) {
@@ -185,11 +196,13 @@ class TunnelHealthMonitor(
                     latency > 0
                 }.getOrDefault(false)
 
+                // A stopped or replaced instance must never request recovery for its successor.
+                if (!isActive || data.proxy !== proxy || data.state != BaseService.State.Connected) break
                 if (ok) {
                     nextDelay = policy.onProbeSuccess(screenInteractive = interactive)
                 } else {
                     val decision = policy.onProbeFailureDecision(
-                        nowMs = System.currentTimeMillis(),
+                        nowMs = SystemClock.elapsedRealtime(),
                         screenInteractive = interactive,
                     )
                     nextDelay = decision.nextDelayMs

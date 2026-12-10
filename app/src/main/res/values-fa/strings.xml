@@ -3347,7 +3347,7 @@
     <string name="scan_resolver_profile_store_failed">ذخیره پروفایل ناموفق بود.</string>
     <string name="scan_resolver_profile_takes">«%1$s» اکنون ریزالورها را از فهرست IP «%2$s» می‌گیرد.</string>
 
-    <!-- Renown v1.1 Desktop UI Overhaul (Persian / RTL) -->
+    <!-- Throid v1.1 Desktop UI Overhaul (Persian / RTL) -->
     <string name="desktop_menu_program">برنامه</string>
     <string name="desktop_menu_settings">تنظیمات</string>
     <string name="desktop_menu_groups">گروه‌ها</string>
@@ -3402,5 +3402,5 @@
     <string name="desktop_warp_finder">یافتن نقطه پایانی WARP</string>
     <string name="vpn_consent_missing">اندروید نتوانست صفحهٔ اجازهٔ VPN را باز کند. بررسی کنید که دستگاه از اتصال VPN پشتیبانی می‌کند.</string>
     <string name="vpn_consent_blocked">اندروید درخواست اجازهٔ VPN را مسدود کرد. تنظیمات VPN و محدودیت‌های این نمایه را بررسی کنید و دوباره تلاش کنید.</string>
-    <string name="connection_start_failed">اتصال آغاز نشد. Renown را باز کنید و دوباره تلاش کنید.</string>
+    <string name="connection_start_failed">اتصال آغاز نشد. Throid را باز کنید و دوباره تلاش کنید.</string>
 </resources>

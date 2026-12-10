@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +22,8 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.group.SubscriptionClient
 import io.nekohasekai.sagernet.outbound.types.Direct
 import io.nekohasekai.sagernet.renown.route.OfficialRoutePresets
+import io.nekohasekai.sagernet.renown.desktop.ServerTableConfig
+import io.nekohasekai.sagernet.renown.desktop.DesktopMonitoringPanel
 import io.nekohasekai.sagernet.ui.MainActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -59,12 +62,16 @@ class VpnConsentTest {
         DataStore.selectedProxy = directProfile.id
         DataStore.serviceMode = Key.MODE_VPN
         DataStore.serviceError = ""
+        // Reproduce the reported startup state: Dashboard on, Clash off, Connections tab selected.
+        DataStore.coreBoxClashApi = -9090
+        DataStore.configurationStore.putBoolean(ServerTableConfig.KEY_PANEL_VISIBLE, true)
+        DataStore.configurationStore.putInt(ServerTableConfig.KEY_PANEL_TAB, DesktopMonitoringPanel.TAB_CONNECTIONS)
         context.getSharedPreferences("first_start", Context.MODE_PRIVATE)
             .edit().putBoolean("prompts_shown", true).commit()
 
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        ActivityScenario.launch<MainActivity>(intent).use {
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             try {
                 pressConnect()
                 pressSystemButton(systemPackage, "button2")
@@ -76,12 +83,23 @@ class VpnConsentTest {
                 pressSystemButton(systemPackage, "button1")
                 assertConnected()
                 assertNull("Accept must grant Android VPN consent", VpnService.prepare(context))
+                assertTrue("Connections monitor must report disabled Clash without crashing",
+                    device.wait(Until.hasObject(By.res(context.packageName, "monitor_conn_summary").text("Clash API disabled")), 10_000))
 
                 pressConnect()
                 await("VPN disconnect") { DataStore.serviceState == BaseService.State.Stopped && !vpnNetworkPresent() }
                 pressConnect()
                 assertConnected()
                 assertFalse("Reconnect must reuse the Android consent", device.hasObject(By.pkg(systemPackage)))
+
+                // A real device reported a crash/share loop when reopening while connected.
+                scenario.moveToState(Lifecycle.State.CREATED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                assertConnected()
+                scenario.recreate()
+                assertConnected()
+                assertNotNull("Main UI must survive recreation while connected",
+                    device.wait(Until.findObject(By.res(context.packageName, "btn_start_stop")), 10_000))
 
                 runBlocking {
                     assertEquals(1, SubscriptionClient.importText(profileLink("AfterConsent"), group.id).count)

@@ -60,7 +60,7 @@ class SagerNet : Application(),
     override fun onCreate() {
         super.onCreate()
 
-        Thread.setDefaultUncaughtExceptionHandler(CrashHandler)
+        CrashHandler.install(this, process)
 
         if (isMainProcess || isBgProcess) {
             SettingsMapper.installOutboundHooks()

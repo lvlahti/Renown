@@ -51,6 +51,26 @@ class TunnelHealthBackoffTest {
     }
 
     @Test
+    fun reconnectBudgetSurvivesMonitorRecreationAndExpires() {
+        val budget = TunnelHealthMonitor.ReconnectBudget()
+        fun policy() = TunnelHealthMonitor.BackoffPolicy(
+            failureThreshold = 1,
+            maxFullReconnectsPerWindow = 2,
+            circuitWindowMs = 900_000L,
+            reconnectBudget = budget,
+        )
+        fun attempt(time: Long): TunnelHealthMonitor.RecoveryAction {
+            val p = policy()
+            assertEquals(TunnelHealthMonitor.RecoveryAction.RESET_NETWORK, p.onProbeFailureDecision(time).action)
+            return p.onProbeFailureDecision(time + 1).action
+        }
+        assertEquals(TunnelHealthMonitor.RecoveryAction.FULL_RECONNECT, attempt(1000))
+        assertEquals(TunnelHealthMonitor.RecoveryAction.FULL_RECONNECT, attempt(2000))
+        assertEquals(TunnelHealthMonitor.RecoveryAction.RESET_NETWORK, attempt(3000))
+        assertEquals(TunnelHealthMonitor.RecoveryAction.FULL_RECONNECT, attempt(902000))
+    }
+
+    @Test
     fun escalatesFromResetNetworkToFullReconnectWithCircuitBreaker() {
         val policy = TunnelHealthMonitor.BackoffPolicy(
             baseIntervalMs = 60_000L,

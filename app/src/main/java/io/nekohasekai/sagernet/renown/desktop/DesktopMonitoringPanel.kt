@@ -11,8 +11,11 @@ import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleCoroutineScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.nekohasekai.sagernet.Key
+import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.aidl.LiveStatsBatch
 import io.nekohasekai.sagernet.database.DataStore
@@ -23,9 +26,10 @@ import io.nekohasekai.sagernet.renown.health.TunnelHealthMonitor
 import io.nekohasekai.sagernet.renown.stats.RuntimeStatsFragment
 import io.nekohasekai.sagernet.renown.stats.TrafficTimeSeries
 import io.nekohasekai.sagernet.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,7 +123,7 @@ class DesktopMonitoringPanel(
     private var historyRange = TrafficTimeSeries.Range.HOURS_24
     private var lastPingLabel = "—"
     private val liveSpeedPoints = ArrayDeque<LiveSpeedChartView.Point>()
-    private var pollJob: Job? = null
+    private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private var lastSplitterTapMs = 0L
 
     init {
@@ -132,6 +136,7 @@ class DesktopMonitoringPanel(
         setupHistoryControls()
         applyExpandedState()
         selectTab(activeTab, persist = false)
+        observeRefreshRequests()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -305,7 +310,7 @@ class DesktopMonitoringPanel(
 
     fun setVisible(visible: Boolean) {
         root.isVisible = visible
-        if (visible && expanded) startPolling() else stopPolling()
+        if (visible && expanded) refreshNow()
     }
 
     fun selectTab(index: Int, persist: Boolean = true) {
@@ -336,34 +341,42 @@ class DesktopMonitoringPanel(
     private fun applyExpandedState() {
         body.isVisible = expanded
         toggleBtn.text = if (expanded) "▼" else "▲"
-        if (expanded && root.isVisible) {
-            startPolling()
-            refreshNow()
-        } else {
-            stopPolling()
-        }
+        if (expanded && root.isVisible) refreshNow()
     }
 
-    fun startPolling() {
-        if (pollJob?.isActive == true) return
-        pollJob = scope.launch {
-            while (isActive) {
-                if (root.isVisible && expanded) {
-                    refreshActiveTab()
+    // Register once when the controller is constructed in Activity.onCreate. The lifecycle
+    // owns cancellation/restart; view callbacks only request another refresh.
+    private fun observeRefreshRequests() {
+        scope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    if (root.isVisible && expanded) {
+                        try {
+                            refreshActiveTab()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // A failed optional monitor must not terminate the VPN UI.
+                            Logs.w("Monitoring panel refresh failed", e)
+                            when (activeTab) {
+                                TAB_CONNECTIONS -> connSummary.text = "Connections unavailable"
+                                TAB_RUNTIME -> runtimeText.text = "Runtime statistics unavailable"
+                                TAB_HISTORY -> historyLabel.text = "Traffic history unavailable"
+                                TAB_LOGS -> logText.text = "Logs unavailable"
+                                TAB_GRAPH -> graphSummary.text = "Traffic graph unavailable"
+                            }
+                        }
+                    }
+                    withTimeoutOrNull(1500L) { refreshRequests.receive() }
                 }
-                delay(1500L)
             }
         }
     }
 
-    fun stopPolling() {
-        pollJob?.cancel()
-        pollJob = null
-    }
-
     fun refreshNow() {
         if (!root.isVisible || !expanded) return
-        scope.launch { refreshActiveTab() }
+        // Coalesce rapid taps, service callbacks and typing into one serial refresh loop.
+        refreshRequests.trySend(Unit)
     }
 
     private suspend fun refreshActiveTab() {
@@ -411,14 +424,14 @@ class DesktopMonitoringPanel(
         }
         val endpoint = CoreApiClient.activeEndpoint()
         if (endpoint == null) {
-            connSummary.text = "Core API disabled"
-            connListText.text = activity.getString(R.string.connections_api_disabled)
+            connSummary.text = "Clash API disabled"
+            connListText.text = activity.getString(R.string.connections_clash_required)
             return
         }
         val snapshot = withContext(Dispatchers.IO) { CoreApiClient.fetchConnections() }
         if (snapshot == null) {
-            connSummary.text = "Waiting for Core API…"
-            connListText.text = "No response from http://127.0.0.1:${endpoint.first}"
+            connSummary.text = "Clash API unavailable"
+            connListText.text = activity.getString(R.string.connections_api_unavailable)
             return
         }
         val downStr = Formatter.formatShortFileSize(activity, snapshot.downloadTotal)
@@ -487,7 +500,8 @@ class DesktopMonitoringPanel(
 
         val latestCount = batch?.times?.size ?: 0
         val fields = LiveStatsBatch.FIELDS
-        val base = if (latestCount > 0) (latestCount - 1) * fields else -1
+        val base = if (batch != null && latestCount > 0 && latestCount <= batch.values.size / fields)
+            (latestCount - 1) * fields else -1
         val cpu = if (base >= 0 && batch != null && !batch.values[base + LiveStatsBatch.CPU].isNaN()) {
             String.format(Locale.US, "%.1f%%", batch.values[base + LiveStatsBatch.CPU])
         } else "—"

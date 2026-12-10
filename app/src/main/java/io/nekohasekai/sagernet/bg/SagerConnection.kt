@@ -71,8 +71,8 @@ class SagerConnection(
     private val serviceCallback = object : ISagerNetServiceCallback.Stub() {
 
         override fun stateChanged(state: Int, profileName: String?, msg: String?) {
-            if (state < 0) return // skip private
-            val s = BaseService.State.values()[state]
+            // Ignore private or unknown state codes instead of crashing the UI binder callback.
+            val s = BaseService.State.values().getOrNull(state) ?: return
             DataStore.serviceState = s
             val callback = callback ?: return
             runOnMainDispatcher {

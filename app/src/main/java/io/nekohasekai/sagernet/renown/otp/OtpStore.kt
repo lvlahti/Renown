@@ -124,6 +124,9 @@ object OtpStore {
         }
 
         fun save(accounts: List<TotpGenerator.OtpAccount>) = withCrossProcessLock {
+            // Refuse to overwrite a store that cannot be authenticated/decrypted.
+            readCurrentLocked()
+            migrateLegacyIfNeededLocked()
             writeEncryptedLocked(accounts)
             // If a legacy plaintext file somehow still existed, remove it safely after encrypted write succeeds.
             if (legacyFile.exists()) secureDelete(legacyFile)
@@ -156,16 +159,17 @@ object OtpStore {
         private fun readCurrentLocked(): List<TotpGenerator.OtpAccount> {
             val file = encryptedFile
             if (!file.exists()) return emptyList()
-            val plaintext = decryptFileLocked(file) ?: return emptyList()
+            val plaintext = decryptFileLocked(file)
+                ?: throw IllegalStateException("OTP store cannot be decrypted; existing data was preserved")
             return parseAccountsJson(String(plaintext, Charsets.UTF_8))
         }
 
         private fun migrateLegacyIfNeededLocked() {
             val legacy = legacyFile
             if (!legacy.exists()) return
-            val legacyAccounts = runCatching {
-                parseAccountsJson(legacy.readText(Charsets.UTF_8))
-            }.getOrNull() ?: return
+            val raw = legacy.readText(Charsets.UTF_8)
+            check(JSONObject(raw).optJSONArray("accounts") != null) { "Invalid legacy OTP store" }
+            val legacyAccounts = parseAccountsJson(raw)
 
             if (encryptedFile.exists()) {
                 // Merge any accounts from legacy not already present by id/secret into encrypted store.
@@ -197,8 +201,9 @@ object OtpStore {
             val target = encryptedFile
             val tmp = File(dir, "$ENCRYPTED_FILE_NAME.tmp")
             tmp.writeText(envelope, Charsets.UTF_8)
-            if (!tmp.renameTo(target)) {
-                target.writeText(envelope, Charsets.UTF_8)
+            try {
+                check(tmp.renameTo(target)) { "Could not replace OTP store; existing data was preserved" }
+            } finally {
                 tmp.delete()
             }
         }

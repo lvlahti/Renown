@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Renown</string>
-    <string name="app_name_long" translatable="false">Renown for Android</string>
+    <string name="app_name" translatable="false">Throid</string>
+    <string name="app_name_long" translatable="false">Throid for Android</string>
     <string name="app_desc">The universal proxy toolchain for Android, written in Kotlin.</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
@@ -146,7 +146,7 @@
     <string name="vpn_permission_denied">Permission denied to create a VPN service</string>
     <string name="vpn_consent_missing">Android could not open the VPN permission screen. Check that your device supports VPN connections.</string>
     <string name="vpn_consent_blocked">Android blocked the VPN permission request. Check your VPN settings and any restrictions on this profile, then try again.</string>
-    <string name="connection_start_failed">Could not start the connection. Open Renown and try again.</string>
+    <string name="connection_start_failed">Could not start the connection. Open Throid and try again.</string>
     <string name="reboot_required">Failed to start VPN service. You might need to reboot your
         device.</string>
     <!-- alert category -->
@@ -1730,7 +1730,7 @@
     <string name="backup_creating">Creating backup…</string>
     <string name="backup_created">Backup created. Included: %s</string>
     <string name="backup_failed">Failed to create the backup: %s</string>
-    <string name="backup_open_label">Restore Renown / Throne backup</string>
+    <string name="backup_open_label">Restore Throid / Throne backup</string>
 
     <string name="backup_restore_title">Restore backup</string>
     <string name="backup_restore_header">Backup created on %1$s (%2$s).\nSelect which parts to restore:</string>
@@ -1740,12 +1740,12 @@
     <string name="backup_platform_linux">Linux</string>
     <string name="backup_platform_macos">macOS</string>
     <string name="backup_platform_unknown">unknown platform</string>
-    <string name="backup_restore_warning">Each selected part replaces the current data. This cannot be undone.\nRenown will restart to complete the restore.</string>
+    <string name="backup_restore_warning">Each selected part replaces the current data. This cannot be undone.\nThroid will restart to complete the restore.</string>
     <string name="backup_restore_select_part">Select at least one part to restore.</string>
     <string name="backup_reading">Reading the backup…</string>
     <string name="backup_restoring">Restoring…</string>
-    <string name="backup_restored">Backup restored successfully. Renown will now restart for the changes to take effect.</string>
-    <string name="backup_restored_warnings">Backup restored. Renown will now restart for the changes to take effect.\n\nNotes:\n%s</string>
+    <string name="backup_restored">Backup restored successfully. Throid will now restart for the changes to take effect.</string>
+    <string name="backup_restored_warnings">Backup restored. Throid will now restart for the changes to take effect.\n\nNotes:\n%s</string>
     <string name="backup_restore_failed">Restore failed: %s</string>
 
     <string name="backup_error_not_backup">Not a valid Throne backup file.</string>
@@ -1820,7 +1820,7 @@
     <string name="update_channel_stable">Channel: stable releases</string>
     <string name="update_channel_beta">Channel: stable and pre-releases</string>
     <string name="update_checking">Checking for updates…</string>
-    <string name="update_up_to_date">Renown is up to date</string>
+    <string name="update_up_to_date">Throid is up to date</string>
     <string name="update_check_failed">Could not check for updates</string>
     <string name="update_current_version">Current version: %s</string>
     <string name="update_new_version">New version: %s</string>
@@ -1838,7 +1838,7 @@
     <string name="update_action_close">Close</string>
     <string name="update_action_skip">Skip this version</string>
     <string name="update_downloading">Downloading the update</string>
-    <string name="update_downloading_x">Downloading Renown %s</string>
+    <string name="update_downloading_x">Downloading Throid %s</string>
     <string name="update_progress">%1$s / %2$s</string>
     <string name="update_verifying">Verifying the update…</string>
     <string name="update_installing">Installing the update…</string>
@@ -1850,13 +1850,13 @@
     <string name="update_error_package">The download is not an update of this app.</string>
     <string name="update_error_version">The download does not have the expected version.</string>
     <string name="update_error_signature">The download is signed with a different key than this build, so Android cannot install it as an update. Back up, uninstall this build and install the release from GitHub.</string>
-    <string name="update_error_pin">The download is not signed with the Renown release key.</string>
+    <string name="update_error_pin">The download is not signed with the Throid release key.</string>
     <string name="update_install_cancelled">The installation was cancelled.</string>
     <string name="update_install_failed">The installation failed: %s</string>
     <string name="update_permission_title">Allow installing updates</string>
-    <string name="update_permission_message">To update itself, Renown needs the permission to install apps. Enable it for Renown on the next screen, then come back.</string>
+    <string name="update_permission_message">To update itself, Throid needs the permission to install apps. Enable it for Throid on the next screen, then come back.</string>
     <string name="update_notification_channel">App updates</string>
-    <string name="update_notification_available">Renown %s is available</string>
+    <string name="update_notification_available">Throid %s is available</string>
     <string name="update_notification_available_text">Tap to see the update</string>
     <string name="update_notification_ready">The update is ready</string>
     <string name="update_notification_tap_install">Tap to install</string>
@@ -1875,7 +1875,7 @@
     <string name="log_hide_destinations">Hide destinations</string>
     <string name="log_saved">Logs saved</string>
     <string name="log_export_failed">Log export failed: %s</string>
-    <string name="log_crash_title">Renown crashed</string>
+    <string name="log_crash_title">Throid crashed</string>
 
     <!-- platform: Wi-Fi rules, notification, battery, widgets, package pickers -->
     <string name="not_now">Not now</string>
@@ -1883,8 +1883,8 @@
 
     <!-- Wi-Fi rules -->
     <string name="wifi_permission_title">Wi-Fi rules</string>
-    <string name="wifi_permission_message">Rules that match a Wi-Fi name (SSID) or access point (BSSID) need precise location access: Android hides the connected Wi-Fi from apps without it. Renown only reads the connected network, never your location.</string>
-    <string name="wifi_permission_background_message">The VPN keeps running while Renown is closed, so Wi-Fi rules also need location access all the time. Choose \"Allow all the time\" on the next screen.</string>
+    <string name="wifi_permission_message">Rules that match a Wi-Fi name (SSID) or access point (BSSID) need precise location access: Android hides the connected Wi-Fi from apps without it. Throid only reads the connected network, never your location.</string>
+    <string name="wifi_permission_background_message">The VPN keeps running while Throid is closed, so Wi-Fi rules also need location access all the time. Choose \"Allow all the time\" on the next screen.</string>
     <string name="wifi_location_off_message">Location is turned off, and Android hides the Wi-Fi name while it is off. Turn location on for Wi-Fi rules to match.</string>
     <string name="wifi_permission_settings_message">Location access is denied. Allow it in the app settings for Wi-Fi rules to match.</string>
     <string name="wifi_permission_continue">Continue</string>
@@ -1903,11 +1903,11 @@
     <string name="notification_permission">Notifications</string>
     <string name="notification_permission_allowed">Allowed</string>
     <string name="notification_permission_blocked">Blocked: the service notification and its buttons are hidden. Tap to allow.</string>
-    <string name="notification_permission_rationale">Renown shows a notification while the VPN runs, with buttons to stop it and to switch servers. Allow notifications to see it.</string>
+    <string name="notification_permission_rationale">Throid shows a notification while the VPN runs, with buttons to stop it and to switch servers. Allow notifications to see it.</string>
 
     <!-- Battery -->
-    <string name="battery_prompt_title">Keep Renown running</string>
-    <string name="battery_prompt_message">Android may stop or delay apps in the background to save battery. Let Renown run without battery optimization so the VPN stays connected with the screen off and switching servers from the notification, tile or widget keeps working.</string>
+    <string name="battery_prompt_title">Keep Throid running</string>
+    <string name="battery_prompt_message">Android may stop or delay apps in the background to save battery. Let Throid run without battery optimization so the VPN stays connected with the screen off and switching servers from the notification, tile or widget keeps working.</string>
     <string name="battery_prompt_allow">Allow</string>
     <string name="battery_prompt_later">You can allow this later in Settings › General › Battery optimization</string>
     <string name="battery_optimization">Battery optimization</string>
@@ -1916,16 +1916,16 @@
     <string name="battery_state_restricted">Restricted by the system: background starts are blocked</string>
     <string name="battery_settings_missing">This device has no battery optimization settings</string>
     <string name="oem_background">Background &amp; auto-start</string>
-    <string name="oem_background_summary">Device-specific settings that can stop Renown in the background</string>
+    <string name="oem_background_summary">Device-specific settings that can stop Throid in the background</string>
 
     <!-- Always-on VPN -->
     <string name="always_on_vpn">Always-on VPN</string>
     <string name="always_on_vpn_off">Off. Set it in the system VPN settings</string>
-    <string name="always_on_vpn_on">On: Android starts Renown in VPN mode by itself</string>
+    <string name="always_on_vpn_on">On: Android starts Throid in VPN mode by itself</string>
     <string name="always_on_vpn_lockdown">On, blocking connections without VPN</string>
     <string name="always_on_vpn_unknown">Set it in the system VPN settings</string>
     <string name="always_on_vpn_no_profile">Always-on VPN has no profile</string>
-    <string name="always_on_vpn_no_profile_text">Select a profile in Renown; until then the always-on VPN cannot connect.</string>
+    <string name="always_on_vpn_no_profile_text">Select a profile in Throid; until then the always-on VPN cannot connect.</string>
     <string name="auto_connect_superseded">Superseded by the always-on VPN</string>
     <string name="vpn_settings_missing">This device has no VPN settings screen</string>
 
@@ -2085,7 +2085,7 @@
     <string name="diagnostics_contention">Lock contention</string>
     <string name="diagnostics_contention_sum">Records where goroutines wait on locks and channels.</string>
     <string name="diagnostics_trace">Execution trace (larger file)</string>
-    <string name="diagnostics_include_logs">Include Renown logs</string>
+    <string name="diagnostics_include_logs">Include Throid logs</string>
     <string name="diagnostics_include_logs_sum">Logs contain visited domains and server addresses.</string>
     <string name="diagnostics_start">Start</string>
     <string name="diagnostics_save">Save…</string>
@@ -3515,9 +3515,9 @@
     <string name="scan_resolver_profile_store_failed">Failed to store the profile.</string>
     <string name="scan_resolver_profile_takes">\"%1$s\" now takes resolvers from the IP list \"%2$s\".</string>
 
-    <!-- Renown branding, upstream attribution & Desktop-parity strings -->
+    <!-- Throid branding, upstream attribution & Desktop-parity strings -->
     <string name="renown_derivative_title">Independent Derivative Project</string>
-    <string name="renown_derivative_notice">Renown is an independent, open-source GPL-3.0 Android client inspired by Throne Desktop and built upon ThroneForAndroid. It is not an official Throne release.</string>
+    <string name="renown_derivative_notice">Throid is an independent, open-source GPL-3.0 Android client inspired by Throne Desktop and built upon ThroneForAndroid. It is not an official Throne release.</string>
     <string name="renown_upstream_attribution">Upstream Attribution</string>
     <string name="renown_support_upstream_summary">Support the upstream Throne developers</string>
 
@@ -3546,6 +3546,10 @@
     <!-- Native Connections Viewer -->
     <string name="menu_connections">Connections</string>
     <string name="connections_empty">No active connections</string>
+    <string name="connections_clash_required">Enable Clash API in Settings → Core and reconnect to view live connections. Use a loopback address and a strong secret.</string>
+    <string name="monitor_stats_unavailable">Statistics temporarily unavailable. Please try again.</string>
+    <string name="otp_store_error">Could not access the encrypted OTP store. Existing data was not overwritten.</string>
+    <string name="connections_api_unavailable">The Clash API did not return a valid connection snapshot. Check its port, secret and service status.</string>
     <string name="connections_not_running">Connect a profile to inspect active connections.</string>
     <string name="connections_api_disabled">Enable Core API (sing-box API or Clash API) in Settings → Core to view live connections.</string>
     <string name="connections_filter_hint">Filter host, IP, rule, outbound…</string>
@@ -3607,7 +3611,7 @@
     <string name="tunnel_health_interval">Health check interval (seconds)</string>
     <string name="tunnel_health_recovered">Tunnel health monitor reset stale upstream connections</string>
 
-    <!-- Renown v1.1 Desktop UI Overhaul -->
+    <!-- Throid v1.1 Desktop UI Overhaul -->
     <string name="desktop_menu_program">Program</string>
     <string name="desktop_menu_settings">Settings</string>
     <string name="desktop_menu_groups">Groups</string>

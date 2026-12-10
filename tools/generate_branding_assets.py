@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Renown's Android and documentation artwork from the supplied green logo."""
+"""Generate Throid's Android and documentation artwork from the supplied green logo."""
 
 from pathlib import Path
 import argparse
@@ -68,7 +68,7 @@ def generate(source, output):
 
     banner = Image.new("RGBA", (320, 180), "#19232D")
     banner.alpha_composite(centered(color, (120, 120), 110), (21, 30))
-    ImageDraw.Draw(banner).text((155, 90), "Renown", fill="white", font=ImageFont.load_default(size=32), anchor="lm")
+    ImageDraw.Draw(banner).text((155, 90), "Throid", fill="white", font=ImageFont.load_default(size=32), anchor="lm")
     save(banner.convert("RGB"), output, RES / "drawable-xhdpi/tv_banner.png")
 
 

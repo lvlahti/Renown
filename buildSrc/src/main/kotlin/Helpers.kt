@@ -192,12 +192,12 @@ fun Project.setupApp() {
             }
         }
 
-        // Renown-<versionName>[-<flavor>]-<abi|universal>[-<buildType>][-unsigned].apk
+        // Throid-<versionName>[-<flavor>]-<abi|universal>[-<buildType>][-unsigned].apk
         applicationVariants.all {
             val variant = this
             outputs.all {
                 this as BaseVariantOutputImpl
-                outputFileName = "Renown-${variant.versionName}" + outputFileName.removePrefix(project.name)
+                outputFileName = "Throid-${variant.versionName}" + outputFileName.removePrefix(project.name)
                     .replace("-release", "")
                     .replace("-oss", "")
             }
