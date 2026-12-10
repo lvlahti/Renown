@@ -59,6 +59,6 @@ The emulator also runs `VpnConsentTest` on an installation with no VPN consent. 
 Live physical-network VPN tunneling, Wi-Fi ↔ cellular handoffs, and Huawei PowerGenie screen-off soak tests cannot be fully simulated in a CI emulator and should be verified on physical Android devices:
 
 ```bash
-adb install -r Renown-1.1.0-arm64-v8a-debug.apk
+adb install -r Throid-1.1.2-arm64-v8a-debug.apk
 adb logcat -s SagerNetVpnService:I CoreLifecycle:I TunnelHealthMonitor:I
 ```

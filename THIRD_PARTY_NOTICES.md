@@ -1,14 +1,14 @@
 # Third-Party Notices and License Compliance
 
-**Renown** is distributed under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
+**Throid** is distributed under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
 
-Renown is an independent derivative project based on **Throne** and **Throne for Android**, and incorporates open-source software, native cores, and libraries from the following projects. All original copyright notices and license headers are preserved.
+Throid is an independent derivative project based on **Throne** and **Throne for Android**, and incorporates open-source software, native cores, and libraries from the following projects. All original copyright notices and license headers are preserved.
 
 ---
 
 ## Primary Upstream Projects
 
-| Project | Repository | License | Role in Renown |
+| Project | Repository | License | Role in Throid |
 | --- | --- | --- | --- |
 | **Throne Desktop** | `https://github.com/throneproj/Throne` | GPL-3.0 | Primary feature/UX reference and `ThroneCore` Go mobile core (`core/mobile`) |
 | **Throne for Android** | `https://github.com/throneproj/ThroneForAndroid` | GPL-3.0 | Technical Android foundation, VpnService/IPC architecture, configuration builders |
@@ -58,7 +58,7 @@ Renown is an independent derivative project based on **Throne** and **Throne for
 
 ## Branding, Icons & Assets
 
-- **Renown application logo** uses the project owner’s supplied green Android crown artwork and its derived icons. See [Branding and licensing](docs/BRANDING_AND_LICENSING.md) for asset details.
+- **Throid application logo** uses the project owner’s supplied green Android crown artwork and its derived icons. See [Branding and licensing](docs/BRANDING_AND_LICENSING.md) for asset details.
 - **Desktop Menu & Material Vector UI Icons**: Lucide-inspired vector paths and Google Material Icons (ISC / Apache-2.0).
 - **Theme Palettes**: Color values inspired by QDarkStyleSheet (MIT) and Throne Desktop's `ThemeManager.cpp` (GPL-3.0).
 

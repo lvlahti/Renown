@@ -1,12 +1,12 @@
-# Renown UI/UX Design & Mobile Adaptation
+# Throid UI/UX Design & Mobile Adaptation
 
 ## Visual Philosophy
 
-Renown brings the immediately recognizable, information-dense, precision aesthetic of **Throne Desktop** to Android without shrinking desktop chrome onto a smartphone screen.
+Throid brings the immediately recognizable, information-dense, precision aesthetic of **Throne Desktop** to Android without shrinking desktop chrome onto a smartphone screen.
 
 ### 1. Authentic Throne Desktop Color Palettes
 
-Renown ships all 5 bundled Throne Desktop themes from `src/ui/setting/ThemeManager.cpp`, making **QDarkStyle Dark Slate** the out-of-the-box default:
+Throid ships all 5 bundled Throne Desktop themes from `src/ui/setting/ThemeManager.cpp`, making **QDarkStyle Dark Slate** the out-of-the-box default:
 
 | Theme | Primary / Chrome | Elevated Card Surface | Accent / Link | Reference |
 | --- | --- | --- | --- | --- |
@@ -18,14 +18,14 @@ Renown ships all 5 bundled Throne Desktop themes from `src/ui/setting/ThemeManag
 
 Android 12+ **Monet Dynamic Color**, **AMOLED Pure Black overlay**, **Light/Dark/Auto-Battery**, and all legacy Material swatches remain available in **Settings → Appearance**.
 
-### 2. Official Green Renown Branding
+### 2. Official Green Throid Branding
 
 - **Master artwork** uses the supplied green Android crown. The original PNG and its checksum are documented in [Branding and licensing](BRANDING_AND_LICENSING.md).
 - **Generated Assets** (`tools/generate_branding_assets.py`): Adaptive launcher foreground (`ic_renown_logo_foreground.png` sized inside the Android adaptive safe zone), pure white adaptive background (`ic_renown_background.xml`), Android 13+ Material You monochrome icon (`ic_renown_logo_monochrome.png`), round & legacy launcher icons (`mdpi`–`xxxhdpi`), monochrome notification & Quick Settings silhouette (`ic_renown_tile.xml`), light/dark splash screens (`launch_screen_renown.xml`), About page logo (`ic_renown_logo_about.png`), TV banner (`tv_banner.png`), and GitHub README artwork (`docs/assets/renown-logo.png`).
 
 ### 3. Throne Desktop Structural Recreation on Android
 
-| Throne Desktop Component | Renown v1.1.0 Native Android Implementation |
+| Throne Desktop Component | Throid v1.1.0 Native Android Implementation |
 | --- | --- |
 | 5-Menu Top Bar (`Program`, `Settings`, `Groups`, `Routing`, `Tools`) | Compact desktop menu bar (`DesktopMenuController`) in `layout_main.xml` (portrait), `layout-land/layout_main.xml` (single-row Windows ribbon), and `layout-sw600dp/layout_main.xml` (tablet) — no hidden drawer required |
 | Square `StartStopButton` with mode ring | Compact top-bar `DesktopStartStopButton` with mode ring (**VPN Crimson**, **Proxy Blue**, **Connecting Amber**, **Idle Muted**) — oversized Material FAB removed |
