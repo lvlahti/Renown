@@ -3547,6 +3547,7 @@
     <string name="menu_connections">Connections</string>
     <string name="connections_empty">No active connections</string>
     <string name="connections_clash_required">Enable Clash API in Settings → Core and reconnect to view live connections. Use a loopback address and a strong secret.</string>
+    <string name="monitor_stats_unavailable">Statistics temporarily unavailable. Please try again.</string>
     <string name="otp_store_error">Could not access the encrypted OTP store. Existing data was not overwritten.</string>
     <string name="connections_api_unavailable">The Clash API did not return a valid connection snapshot. Check its port, secret and service status.</string>
     <string name="connections_not_running">Connect a profile to inspect active connections.</string>

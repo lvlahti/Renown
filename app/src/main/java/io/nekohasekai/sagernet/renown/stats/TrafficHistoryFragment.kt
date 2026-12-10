@@ -20,7 +20,9 @@ import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.renown.desktop.TimeSeriesChartView
 import io.nekohasekai.sagernet.ui.ToolbarFragment
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +57,7 @@ class TrafficHistoryFragment : ToolbarFragment(R.layout.layout_traffic_history) 
     private val adapter = TrafficRowAdapter()
     private var groupByGroup = false
     private var selectedRange = TrafficTimeSeries.Range.HOURS_24
+    private var loadJob: Job? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -127,6 +130,12 @@ class TrafficHistoryFragment : ToolbarFragment(R.layout.layout_traffic_history) 
         byGroupBtn.setBackgroundResource(if (groupByGroup) R.drawable.bg_desktop_pill_active else R.drawable.bg_desktop_pill)
     }
 
+    override fun onDestroyView() {
+        loadJob?.cancel()
+        loadJob = null
+        super.onDestroyView()
+    }
+
     override fun onResume() {
         super.onResume()
         loadData()
@@ -136,11 +145,11 @@ class TrafficHistoryFragment : ToolbarFragment(R.layout.layout_traffic_history) 
         val byGroup = groupByGroup
         val range = selectedRange
         val now = System.currentTimeMillis()
-        viewLifecycleOwner.lifecycleScope.launch {
-            val (buckets, rows, sumRx, sumTx) = withContext(Dispatchers.IO) {
-                val samples = runCatching {
-                    SagerDatabase.trafficSampleDao.samplesSince(now - range.durationMs)
-                }.getOrDefault(emptyList())
+        loadJob?.cancel()
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            val (buckets, rows, sumRx, sumTx) = try {
+                withContext(Dispatchers.IO) {
+                val samples = SagerDatabase.trafficSampleDao.samplesSince(now - range.durationMs)
                 val agg = TrafficTimeSeries.aggregate(samples, range, now)
 
                 val profiles = SagerDatabase.proxyDao.getAll()
@@ -168,6 +177,12 @@ class TrafficHistoryFragment : ToolbarFragment(R.layout.layout_traffic_history) 
                     }.sortedByDescending { it.total }
                 }
                 Quadruple(agg, computed, totalRx, totalTx)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                windowSummary.setText(R.string.monitor_stats_unavailable)
+                return@launch
             }
 
             val ctx = context ?: return@launch

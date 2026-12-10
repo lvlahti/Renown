@@ -298,9 +298,12 @@ class OtpManagerFragment : ToolbarFragment(R.layout.layout_otp_manager), Toolbar
                 }
 
                 itemView.setOnClickListener {
-                    if (SagerNet.trySetPrimaryClip(rawCode)) {
-                        snackbar(R.string.otp_copied).show()
-                    }
+                    // Generate at tap time so a recycled row never copies an expired code.
+                    val code = runCatching {
+                        TotpGenerator.generateCode(account, System.currentTimeMillis() / 1000L)
+                    }.getOrNull() ?: return@setOnClickListener
+                    if (!SagerNet.trySetPrimaryClip(code)) return@setOnClickListener
+                    snackbar(R.string.otp_copied).show()
                     if (account.type == TotpGenerator.Type.HOTP) {
                         val ctx = itemView.context
                         viewLifecycleOwner.lifecycleScope.launch {
