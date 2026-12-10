@@ -1740,7 +1740,7 @@
     <string name="backup_platform_linux">Linux</string>
     <string name="backup_platform_macos">macOS</string>
     <string name="backup_platform_unknown">unknown platform</string>
-    <string name="backup_restore_warning">Each selected part replaces the current data. This cannot be undone.\nRenown will restart to complete the restore.</string>
+    <string name="backup_restore_warning">Each selected part replaces the current data. This cannot be undone.\nThroid will restart to complete the restore.</string>
     <string name="backup_restore_select_part">Select at least one part to restore.</string>
     <string name="backup_reading">Reading the backup…</string>
     <string name="backup_restoring">Restoring…</string>

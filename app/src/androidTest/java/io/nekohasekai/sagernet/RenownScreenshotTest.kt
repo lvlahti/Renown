@@ -92,6 +92,12 @@ class RenownScreenshotTest {
     fun verifyDesktopUiAndCaptureAllScreenshots() {
         // Verify official green launcher icon drawable loads cleanly.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("Installed application label", "Throid",
+            context.applicationInfo.loadLabel(context.packageManager).toString())
+        val launcher = requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)?.component)
+        assertEquals("Installed launcher label", "Throid",
+            context.packageManager.getActivityInfo(launcher, 0).loadLabel(context.packageManager).toString())
+        assertEquals("Throid for Android", context.getString(R.string.app_name_long))
         assertNotNull("Launcher icon must resolve", ContextCompat.getDrawable(context, R.mipmap.ic_launcher))
         assertNotNull("Round launcher icon must resolve", ContextCompat.getDrawable(context, R.mipmap.ic_launcher_round))
         assertNotNull("About green logo must resolve", ContextCompat.getDrawable(context, R.drawable.ic_renown_logo_about))

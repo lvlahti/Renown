@@ -1,4 +1,4 @@
-name: Renown CI & APK Build
+name: Throid CI & APK Build
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       GOMOBILE_VERSION: "v0.1.13"
 
     steps:
-      - name: Checkout Renown
+      - name: Checkout Throid
         uses: actions/checkout@v4
 
       - name: Resolve pinned ThroneCore ref
@@ -152,6 +152,23 @@ jobs:
             echo "Release signing secrets not set; skipping release APK build (debug APKs built above)."
           fi
 
+      - name: Verify packaged Throid branding and version
+        run: |
+          set -euo pipefail
+          AAPT="${ANDROID_HOME}/build-tools/35.0.1/aapt2"
+          expected_version=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties | tr -d '\r')
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/oss/debug/*.apk app/build/outputs/apk/oss/release/*.apk)
+          test "${#apks[@]}" -ge 4
+          for apk in "${apks[@]}"; do
+            [[ "$(basename "$apk")" == Throid-* ]]
+            badging=$("$AAPT" dump badging "$apk")
+            echo "$badging" | grep -E '^package:|^application-label:|^launchable-activity:'
+            grep -Fxq "application-label:'Throid'" <<< "$badging"
+            grep -E "^launchable-activity:.* label='(Throid)?'" <<< "$badging" > /dev/null
+            grep -F "versionName='$expected_version'" <<< "$badging" > /dev/null
+          done
+
       - name: Generate SHA-256 Checksums
         run: |
           set -euo pipefail
@@ -167,14 +184,14 @@ jobs:
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: renown-apks-${{ github.sha }}
+          name: throid-apks-${{ github.sha }}
           path: dist-apks/
           retention-days: 30
 
       - name: Upload Instrumentation Test APK
         uses: actions/upload-artifact@v4
         with:
-          name: renown-androidtest-${{ github.sha }}
+          name: throid-androidtest-${{ github.sha }}
           path: dist-androidtest/
           retention-days: 7
 
@@ -183,19 +200,19 @@ jobs:
     needs: build-and-test
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout Renown
+      - name: Checkout Throid
         uses: actions/checkout@v4
 
       - name: Download Built APKs
         uses: actions/download-artifact@v4
         with:
-          name: renown-apks-${{ github.sha }}
+          name: throid-apks-${{ github.sha }}
           path: dist-apks
 
       - name: Download Instrumentation Test APK
         uses: actions/download-artifact@v4
         with:
-          name: renown-androidtest-${{ github.sha }}
+          name: throid-androidtest-${{ github.sha }}
           path: dist-androidtest
 
       - name: Free Disk Space & Enable KVM
@@ -226,7 +243,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: renown-screenshots-${{ github.sha }}
+          name: throid-screenshots-${{ github.sha }}
           path: emulator-screenshots/
           retention-days: 30
 
